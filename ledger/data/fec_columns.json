@@ -1,0 +1,20 @@
+{
+  "status": "UNVERIFIED",
+  "note": "Liste de colonnes de TYPE FEC (modèle français) utilisée comme PLACEHOLDER. Le format officiel marocain n'a pas été fourni : voir docs/OPEN_QUESTIONS.md (Q18). Ne pas transmettre à l'administration tel quel.",
+  "columns": [
+    {"key": "journal_code", "label": "JournalCode", "type": "text"},
+    {"key": "journal_label", "label": "JournalLib", "type": "text"},
+    {"key": "number", "label": "EcritureNum", "type": "text"},
+    {"key": "date", "label": "EcritureDate", "type": "date"},
+    {"key": "account", "label": "CompteNum", "type": "text"},
+    {"key": "account_label", "label": "CompteLib", "type": "text"},
+    {"key": "aux_account", "label": "CompAuxNum", "type": "text"},
+    {"key": "aux_label", "label": "CompAuxLib", "type": "text"},
+    {"key": "piece", "label": "PieceRef", "type": "text"},
+    {"key": "entry_label", "label": "EcritureLib", "type": "text"},
+    {"key": "debit", "label": "Debit", "type": "money"},
+    {"key": "credit", "label": "Credit", "type": "money"},
+    {"key": "lettering", "label": "EcritureLet", "type": "text"},
+    {"key": "validated", "label": "ValidDate", "type": "date"}
+  ]
+}

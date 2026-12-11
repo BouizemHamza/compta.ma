@@ -1,0 +1,60 @@
+{
+  "description": "PLACEHOLDER statement templates for tests and demo ONLY. They use broad account classes, are NOT the official CGNC layouts nor the DGI liasse mapping, and must never be used for a real liasse. Replace them with the official mapping supplied by the expert (docs/OPEN_QUESTIONS.md Q22).",
+  "templates": [
+    {
+      "format": "compta-ma-statement-template", "format_version": 1,
+      "kind": "BILAN", "accounting_model": "NORMAL", "name": "PLACEHOLDER Bilan (classes générales)", "version": "PLACEHOLDER",
+      "valid_from": "2000-01-01", "valid_to": null, "is_placeholder": true,
+      "source_note": "Fictif : regroupement par classe, non officiel.",
+      "lines": [
+        {"code": "H_ACTIF", "label": "ACTIF (PLACEHOLDER)", "order": 10, "parent": "", "side": "ACTIF", "role": "", "formula": ""},
+        {"code": "A_IMMO", "label": "Immobilisations nettes (classe 2)", "order": 20, "parent": "H_ACTIF", "side": "ACTIF", "role": "", "formula": "SOLDE_D(2) - SOLDE_C(2)"},
+        {"code": "A_FIN", "label": "Comptes de financement débiteurs (classe 1)", "order": 30, "parent": "H_ACTIF", "side": "ACTIF", "role": "", "formula": "SOLDE_D(1)"},
+        {"code": "A_CIRC", "label": "Actif circulant (soldes débiteurs classes 3 et 4)", "order": 40, "parent": "H_ACTIF", "side": "ACTIF", "role": "", "formula": "SOLDE_D(3) + SOLDE_D(4)"},
+        {"code": "A_TRESO", "label": "Trésorerie actif (soldes débiteurs classe 5)", "order": 50, "parent": "H_ACTIF", "side": "ACTIF", "role": "", "formula": "SOLDE_D(5)"},
+        {"code": "T_ACTIF", "label": "TOTAL ACTIF", "order": 60, "parent": "", "side": "ACTIF", "role": "TOTAL_ACTIF", "formula": "A_IMMO + A_FIN + A_CIRC + A_TRESO"},
+        {"code": "H_PASSIF", "label": "PASSIF (PLACEHOLDER)", "order": 110, "parent": "", "side": "PASSIF", "role": "", "formula": ""},
+        {"code": "P_FIN", "label": "Financement permanent (soldes créditeurs classe 1)", "order": 120, "parent": "H_PASSIF", "side": "PASSIF", "role": "", "formula": "SOLDE_C(1)"},
+        {"code": "P_CIRC", "label": "Passif circulant (soldes créditeurs classes 3 et 4)", "order": 130, "parent": "H_PASSIF", "side": "PASSIF", "role": "", "formula": "SOLDE_C(3) + SOLDE_C(4)"},
+        {"code": "P_TRESO", "label": "Trésorerie passif (soldes créditeurs classe 5)", "order": 140, "parent": "H_PASSIF", "side": "PASSIF", "role": "", "formula": "SOLDE_C(5)"},
+        {"code": "P_RESULT", "label": "Résultat de l'exercice (avant clôture)", "order": 150, "parent": "H_PASSIF", "side": "PASSIF", "role": "", "formula": "-SOLDE(6, 7)"},
+        {"code": "T_PASSIF", "label": "TOTAL PASSIF", "order": 160, "parent": "", "side": "PASSIF", "role": "TOTAL_PASSIF", "formula": "P_FIN + P_CIRC + P_TRESO + P_RESULT"}
+      ]
+    },
+    {
+      "format": "compta-ma-statement-template", "format_version": 1,
+      "kind": "CPC", "accounting_model": "NORMAL", "name": "PLACEHOLDER CPC (classes 6 et 7)", "version": "PLACEHOLDER",
+      "valid_from": "2000-01-01", "valid_to": null, "is_placeholder": true,
+      "source_note": "Fictif : produits = classe 7, charges = classe 6, non officiel.",
+      "lines": [
+        {"code": "H_PROD", "label": "PRODUITS (PLACEHOLDER)", "order": 10, "parent": "", "side": "", "role": "", "formula": ""},
+        {"code": "PROD", "label": "Total des produits (classe 7)", "order": 20, "parent": "H_PROD", "side": "", "role": "", "formula": "MVT_C(7) - MVT_D(7)"},
+        {"code": "H_CHARGES", "label": "CHARGES (PLACEHOLDER)", "order": 30, "parent": "", "side": "", "role": "", "formula": ""},
+        {"code": "CHARGES", "label": "Total des charges (classe 6)", "order": 40, "parent": "H_CHARGES", "side": "", "role": "", "formula": "MVT_D(6) - MVT_C(6)"},
+        {"code": "RESULT", "label": "RÉSULTAT NET", "order": 50, "parent": "", "side": "", "role": "RESULT", "formula": "PROD - CHARGES"}
+      ]
+    },
+    {
+      "format": "compta-ma-statement-template", "format_version": 1,
+      "kind": "ESG", "accounting_model": "NORMAL", "name": "PLACEHOLDER ESG (classes 6 et 7)", "version": "PLACEHOLDER",
+      "valid_from": "2000-01-01", "valid_to": null, "is_placeholder": true,
+      "source_note": "Fictif : non officiel.",
+      "lines": [
+        {"code": "E_PROD", "label": "Produits (classe 7)", "order": 10, "parent": "", "side": "", "role": "", "formula": "MVT_C(7) - MVT_D(7)"},
+        {"code": "E_CHARGES", "label": "Charges (classe 6)", "order": 20, "parent": "", "side": "", "role": "", "formula": "MVT_D(6) - MVT_C(6)"},
+        {"code": "E_RESULT", "label": "Résultat net de l'exercice", "order": 30, "parent": "", "side": "", "role": "RESULT", "formula": "E_PROD - E_CHARGES"}
+      ]
+    },
+    {
+      "format": "compta-ma-statement-template", "format_version": 1,
+      "kind": "TFR", "accounting_model": "NORMAL", "name": "PLACEHOLDER Tableau de financement (illustration)", "version": "PLACEHOLDER",
+      "valid_from": "2000-01-01", "valid_to": null, "is_placeholder": true,
+      "source_note": "Fictif : illustration du moteur de formules, non officiel.",
+      "lines": [
+        {"code": "F_RES", "label": "Résultat net de l'exercice", "order": 10, "parent": "", "side": "", "role": "", "formula": "MVT_C(7) - MVT_D(7) - MVT_D(6) + MVT_C(6)"},
+        {"code": "F_DOT", "label": "Dotations d'exploitation (comptes 619)", "order": 20, "parent": "", "side": "", "role": "", "formula": "MVT_D(619) - MVT_C(619)"},
+        {"code": "F_CAF", "label": "Capacité d'autofinancement (illustration)", "order": 30, "parent": "", "side": "", "role": "", "formula": "F_RES + F_DOT"}
+      ]
+    }
+  ]
+}

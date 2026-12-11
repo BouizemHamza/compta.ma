@@ -1,0 +1,7 @@
+{$SITE_ADDRESS:localhost} {
+	encode gzip
+	# Intranet / VPN install: Caddy issues its own certificate (install its root CA on client PCs once).
+	# Public domain install: delete the next line and Caddy gets a Let's Encrypt certificate automatically.
+	tls internal
+	reverse_proxy web:8000
+}

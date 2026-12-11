@@ -1,0 +1,17 @@
+code,label,type,reconcilable
+1111,Capital social,GENERAL,0
+1191,Résultat net de l'exercice (bénéfice),GENERAL,0
+1199,Résultat net de l'exercice (perte),GENERAL,0
+3421,Clients,TIERS_CLIENT,1
+34551,État - TVA récupérable sur immobilisations,GENERAL,0
+34552,État - TVA récupérable sur charges,GENERAL,0
+3456,État - Crédit de TVA,GENERAL,0
+4411,Fournisseurs,TIERS_FOURNISSEUR,1
+4432,Rémunérations dues au personnel,GENERAL,0
+4455,État - TVA facturée,GENERAL,0
+4456,État - TVA due,GENERAL,0
+5141,Banques,BANQUE,0
+5161,Caisses,CAISSE,0
+6111,Achats de marchandises,GENERAL,0
+6171,Rémunérations du personnel,GENERAL,0
+7111,Ventes de marchandises,GENERAL,0

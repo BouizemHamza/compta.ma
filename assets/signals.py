@@ -1,0 +1,29 @@
+"""Audit of asset master data (plan lines are audited through explicit PLAN/DOTATION log entries)."""
+from django.db.models.signals import post_save, pre_delete, pre_save
+from django.dispatch import receiver
+
+from core import audit
+
+from .models import Asset, AssetFamily, AssetSettings
+
+AUDITED = (Asset, AssetFamily, AssetSettings)
+
+
+@receiver(pre_save)
+def _before(sender, instance, **kw):
+    if sender in AUDITED and not instance._state.adding:
+        old = sender.objects.filter(pk=instance.pk).first()
+        instance._audit_before = audit.snapshot(old) if old else None
+
+
+@receiver(post_save)
+def _saved(sender, instance, created, **kw):
+    if sender in AUDITED:
+        audit.log("CREATE" if created else "UPDATE", instance, before=getattr(instance, "_audit_before", None),
+                  after=audit.snapshot(instance), company=instance.company)
+
+
+@receiver(pre_delete)
+def _deleted(sender, instance, **kw):
+    if sender in AUDITED:
+        audit.log("DELETE", instance, before=audit.snapshot(instance), company=instance.company)

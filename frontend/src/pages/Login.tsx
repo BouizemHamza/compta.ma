@@ -1,0 +1,87 @@
+import { FormEvent, useState } from "react";
+import { useApp } from "../AppContext";
+
+export default function Login() {
+  const { login, verify2fa } = useApp();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [step2fa, setStep2fa] = useState(false);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      const res = await login(email, password);
+      if (res.requires_2fa) {
+        setStep2fa(true);
+        setCode("");
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit2fa(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError("");
+    try {
+      await verify2fa(code);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (step2fa) {
+    return (
+      <div className="center">
+        <form className="card login" onSubmit={submit2fa} data-testid="login-2fa-form">
+          <h1>Vérification 2FA</h1>
+          <p className="muted">Saisissez le code à 6 chiffres généré par votre application d'authentification pour <strong>{email}</strong>.</p>
+          <label>
+            Code TOTP (6 chiffres)
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              required
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              data-testid="login-totp-input"
+            />
+          </label>
+          {error && <div className="error" role="alert">{error}</div>}
+          <div className="toolbar">
+            <button className="primary" type="submit" disabled={busy} data-testid="login-totp-submit">
+              {busy ? "Vérification…" : "Vérifier"}
+            </button>
+            <button type="button" onClick={() => { setStep2fa(false); setCode(""); setError(""); }}>
+              Retour
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  return (
+    <div className="center">
+      <form className="card login" onSubmit={submit}>
+        <h1>Compta MA</h1>
+        <p className="muted">Comptabilité · TVA · États financiers · Paie · INEO</p>
+        <label>Email<input type="email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label>Mot de passe<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="primary" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
+      </form>
+    </div>
+  );
+}

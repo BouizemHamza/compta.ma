@@ -4,3 +4,4 @@ gunicorn>=22
 whitenoise>=6.7
 openpyxl>=3.1      # Excel export of reports (numbers stay numbers)
 reportlab>=4.0     # PDF export of reports (pure Python, no system dependency)
+pypdf>=4.0         # parses generated PDF reports in tests

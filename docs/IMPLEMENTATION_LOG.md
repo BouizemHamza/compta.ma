@@ -34,14 +34,14 @@ cd compta-ma
 .\.venv\Scripts\python.exe manage.py demo_data
 .\.venv\Scripts\python.exe manage.py demo_data
 
-# 3. Full backend test suite on SQLite
-.\.venv\Scripts\python.exe manage.py test --noinput --parallel 4
-# Verified: Ran 299 tests in 893.500s — OK (skipped=10 PG-trigger-only tests)
+# 3. Full backend test suite on SQLite (plain single-process; --parallel requires optional `tblib` to pickle tracebacks on failure)
+.\.venv\Scripts\python.exe manage.py test --noinput
+# Verified on fresh venv (pip install -r requirements.txt): Ran 299 tests in 854.795s — OK (skipped=10 PG-trigger-only tests)
 
 # 4. Full backend test suite on PostgreSQL 16 (runs all PG immutability triggers)
 $env:DATABASE_URL="postgres://compta:compta@127.0.0.1:5433/compta"
-.\.venv\Scripts\python.exe manage.py test --noinput --parallel 4
-# Verified: Ran 299 tests in 1257.142s — OK (0 skipped)
+.\.venv\Scripts\python.exe manage.py test --noinput
+# Verified: Ran 299 tests — OK (0 skipped)
 
 # 5. Production security audit (Django check --deploy)
 $env:DEBUG="0"; $env:SECRET_KEY="<64+ char random key>"; $env:ALLOWED_HOSTS="compta.example.ma"; $env:SECURE_COOKIES="1"
@@ -321,6 +321,13 @@ cd ..
     - `/` -> **`200`**, built React SPA `index.html`
   - Inside live `web`: `python manage.py check --deploy` -> **`System check identified no issues (0 silenced).`**
   - Clean teardown with `docker compose -p compta_boot_test down -v`.
+
+---
+
+### Post-Review Fix — `requirements.txt` (`pypdf>=4.0`)
+- Added missing `pypdf>=4.0` dependency to `requirements.txt` (used by PDF report assertions in `api/test_reports.py` and `api/test_step4.py`).
+- Audited all non-stdlib imports across the Django codebase (`PIL` and `pytesseract` remain intentionally optional/lazy in `ineo/ocr.py`).
+- Verified on a brand-new temporary virtualenv (`pip install -r requirements.txt` -> `python manage.py test --noinput`): **`Ran 299 tests in 854.795s — OK (skipped=10)`**.
 
 ---
 

@@ -28,6 +28,17 @@ interface AdminUsersData {
   users: UserRow[];
 }
 
+const PERM_LABELS: Record<string, string> = {
+  read: "Lecture",
+  write: "Saisie d'écritures",
+  validate: "Validation",
+  close_period: "Clôture d'exercice",
+  manage_master_data: "Données de base",
+  payroll: "Accès Paie",
+  upload: "Dépôt INEO",
+  manage_users: "Utilisateurs & rôles",
+};
+
 export default function Utilisateurs() {
   const { company, can } = useApp();
   const allowed = can("manage_users");
@@ -231,13 +242,16 @@ export default function Utilisateurs() {
         </div>
 
         {scope === "COMPANY" && assignableExtras.length > 0 && (
-          <div style={{ margin: "8px 0 12px" }}>
-            <div className="muted" style={{ marginBottom: 4 }}>Droits supplémentaires (optionnel, ex. accès Paie pour un collaborateur) :</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+          <div className="perm-section">
+            <div className="perm-section-title">Droits supplémentaires (optionnel, ex. accès Paie pour un collaborateur)</div>
+            <div className="perm-grid">
               {assignableExtras.map((p) => (
-                <label key={p} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <label key={p} className="perm-chip">
                   <input type="checkbox" checked={extras.includes(p)} onChange={() => setExtras(toggleExtra(extras, p))} />
-                  <code>{p}</code>
+                  <span className="perm-chip-body">
+                    <span className="perm-chip-label">{PERM_LABELS[p] ?? p}</span>
+                    <span className="perm-chip-code">{p}</span>
+                  </span>
                 </label>
               ))}
             </div>
@@ -260,17 +274,20 @@ export default function Utilisateurs() {
             </Field>
           </div>
           {editing.scope === "COMPANY" && (
-            <div style={{ margin: "8px 0 12px" }}>
-              <div className="muted" style={{ marginBottom: 4 }}>Droits supplémentaires :</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+            <div className="perm-section">
+              <div className="perm-section-title">Droits supplémentaires</div>
+              <div className="perm-grid">
                 {assignableExtras.map((p) => (
-                  <label key={p} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <label key={p} className="perm-chip">
                     <input
                       type="checkbox"
                       checked={editing.extras.includes(p)}
                       onChange={() => setEditing({ ...editing, extras: toggleExtra(editing.extras, p) })}
                     />
-                    <code>{p}</code>
+                    <span className="perm-chip-body">
+                      <span className="perm-chip-label">{PERM_LABELS[p] ?? p}</span>
+                      <span className="perm-chip-code">{p}</span>
+                    </span>
                   </label>
                 ))}
               </div>

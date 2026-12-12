@@ -25,6 +25,9 @@ def page_args(request, default=50):
 
 
 def paged(qs, request, ser):
+    if request.GET.get("page_size") == "all":
+        items = [ser(x) for x in qs]
+        return {"count": len(items), "page": 1, "pages": 1, "results": items}
     page, size = page_args(request)
     p = Paginator(qs, size)
     pg = p.get_page(page)

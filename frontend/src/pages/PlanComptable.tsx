@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { api, qs } from "../api";
 import { useApp } from "../AppContext";
-import { Banner, Field, ImportWizard, Pager } from "../components/common";
+import { Banner, Field, ImportWizard } from "../components/common";
 import { useFetch } from "../lib/useFetch";
 import type { AccountRow, AnalyticSectionDto, Page } from "../types";
 
@@ -16,15 +16,14 @@ export default function PlanComptable() {
   const [cls, setCls] = useState("");
   const [type, setType] = useState("");
   const [active, setActive] = useState("1");
-  const [page, setPage] = useState(1);
   const [form, setForm] = useState<Form | null>(null);
   const [importing, setImporting] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const base = `/companies/${company?.id}/accounts`;
-  const list = useFetch(() => (company ? api<Page<AccountRow>>(`${base}/manage/` + qs({ q, class: cls, type, active, page })) : Promise.resolve(null)),
-    [company?.id, q, cls, type, active, page]);
+  const list = useFetch(() => (company ? api<Page<AccountRow>>(`${base}/manage/` + qs({ q, class: cls, type, active, page_size: "all" })) : Promise.resolve(null)),
+    [company?.id, q, cls, type, active]);
   const sections = useFetch(() => (company ? api<AnalyticSectionDto[]>(`/companies/${company.id}/analytic/sections/?active=1`) : Promise.resolve([])), [company?.id]);
-  const filt = (fn: (v: string) => void) => (e: { target: { value: string } }) => { fn(e.target.value); setPage(1); };
+  const filt = (fn: (v: string) => void) => (e: { target: { value: string } }) => { fn(e.target.value); };
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -65,7 +64,9 @@ export default function PlanComptable() {
           <Field label="Code" hint={form.used ? "Compte utilisé : numéro verrouillé" : "4 à 10 chiffres"}><input aria-label="Code" value={form.code} disabled={form.used} onChange={(e) => setForm({ ...form, code: e.target.value })} required /></Field>
           <Field label="Intitulé"><input aria-label="Intitulé" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required /></Field>
           <Field label="Type"><select aria-label="Type" value={form.type} disabled={form.used} onChange={(e) => setForm({ ...form, type: e.target.value })}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-          <label className="check"><input type="checkbox" checked={form.is_reconcilable} onChange={(e) => setForm({ ...form, is_reconcilable: e.target.checked })} /> Lettrable</label>
+          <div className="form-checks">
+            <label className="check"><input type="checkbox" checked={form.is_reconcilable} onChange={(e) => setForm({ ...form, is_reconcilable: e.target.checked })} /> <span>Lettrable</span></label>
+          </div>
           {form.id && (form.code.startsWith("6") || form.code.startsWith("7")) && (
             <Field label="Section analytique par défaut">
               <select aria-label="Section analytique par défaut" value={form.default_analytic_section ?? ""} onChange={(e) => setForm({ ...form, default_analytic_section: e.target.value })}>
@@ -94,7 +95,7 @@ export default function PlanComptable() {
               {!d.results.length && <tr><td colSpan={8} className="muted">Aucun compte.</td></tr>}
             </tbody>
           </table>
-          <Pager page={d.page} pages={d.pages} count={d.count} onPage={setPage} />
+          <p className="muted small" style={{ marginTop: 8 }}>{d.count} compte(s)</p>
         </>
       )}
     </div>

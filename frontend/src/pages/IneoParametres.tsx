@@ -41,8 +41,16 @@ export default function IneoParametres() {
             <Field label="Tolérance HT + TVA = TTC (MAD)">
               <input value={cur.amount_tolerance} onChange={(e) => setPatch({ ...patch, amount_tolerance: e.target.value })} />
             </Field>
-            <label className="check"><input type="checkbox" checked={cur.notify_on_reject} onChange={(e) => setPatch({ ...patch, notify_on_reject: e.target.checked })} /> Notifier par email en cas de rejet</label>
-            <label className="check"><input type="checkbox" checked={cur.notify_on_post} onChange={(e) => setPatch({ ...patch, notify_on_post: e.target.checked })} /> Notifier par email lors de la comptabilisation</label>
+            <div className="form-checks">
+              <label className="check">
+                <input type="checkbox" checked={cur.notify_on_reject} onChange={(e) => setPatch({ ...patch, notify_on_reject: e.target.checked })} />
+                <span>Notifier par email en cas de rejet</span>
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={cur.notify_on_post} onChange={(e) => setPatch({ ...patch, notify_on_post: e.target.checked })} />
+                <span>Notifier par email lors de la comptabilisation</span>
+              </label>
+            </div>
           </fieldset>
           {manage && <div className="toolbar"><button className="primary">Enregistrer</button></div>}
         </form>

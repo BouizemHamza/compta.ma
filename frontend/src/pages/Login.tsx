@@ -2,7 +2,7 @@ import { FormEvent, useState } from "react";
 import { useApp } from "../AppContext";
 
 export default function Login() {
-  const { login, verify2fa, lang, setLang, t } = useApp();
+  const { login, verify2fa, t } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [step2fa, setStep2fa] = useState(false);
@@ -38,23 +38,10 @@ export default function Login() {
     }
   }
 
-  const langBtn = (
-    <button
-      type="button"
-      onClick={() => setLang(lang === "fr" ? "ar" : "fr")}
-      data-testid="lang-toggle"
-      aria-label={lang === "fr" ? "Passer en arabe (RTL)" : "Passer en français (LTR)"}
-      style={{ alignSelf: "flex-end" }}
-    >
-      {lang === "fr" ? "العربية" : "FR"}
-    </button>
-  );
-
   if (step2fa) {
     return (
       <div className="center">
         <form className="card login" onSubmit={submit2fa} data-testid="login-2fa-form">
-          {langBtn}
           <h1>{t("Vérification 2FA")}</h1>
           <p className="muted">Saisissez le code à 6 chiffres généré par votre application d'authentification pour <strong>{email}</strong>.</p>
           <label>
@@ -88,7 +75,6 @@ export default function Login() {
   return (
     <div className="center">
       <form className="card login" onSubmit={submit}>
-        {langBtn}
         <h1>Compta MA</h1>
         <p className="muted">{t("Comptabilité · TVA · États financiers · Paie · INEO")}</p>
         <label>{t("Email")}<input type="email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} /></label>

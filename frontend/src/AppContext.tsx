@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { api, setUnauthorizedHandler } from "./api";
-import { applyDocumentLang, Dir, dirFor, Lang, normalizeLang, translate } from "./lib/i18n";
+import { applyDocumentLang, Dir, dirFor, Lang, translate } from "./lib/i18n";
 import type { Company, FiscalYear, User } from "./types";
 
 interface Ctx {
@@ -42,10 +42,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [companyId, setCid] = useState<string | null>(store.get("companyId"));
   const [fiscalYears, setYears] = useState<FiscalYear[]>([]);
   const [fyId, setFid] = useState<string | null>(store.get("fiscalYearId"));
-  const [lang, setLangState] = useState<Lang>(() => normalizeLang(store.get("lang")));
+  const lang: Lang = "fr";
 
-  useEffect(() => { applyDocumentLang(lang); }, [lang]);
-  const setLang = useCallback((l: Lang) => { setLangState(l); store.set("lang", l); }, []);
+  useEffect(() => { applyDocumentLang("fr"); }, []);
+  const setLang = useCallback((_l: Lang) => { applyDocumentLang("fr"); }, []);
 
   useEffect(() => { setUnauthorizedHandler(() => { setUser(null); setCompanies([]); }); }, []);
 

@@ -38,7 +38,12 @@ export default function Societe() {
           <Field label="Périodicité TVA"><select value={f.tva_periodicity} onChange={set("tva_periodicity")}><option value="MENSUEL">Mensuelle</option><option value="TRIMESTRIEL">Trimestrielle</option></select></Field>
           <Field label="Modèle comptable" hint="Normal ou simplifié (CGNC)"><select aria-label="Modèle comptable" value={f.accounting_model} onChange={set("accounting_model")}><option value="NORMAL">Modèle normal</option><option value="SIMPLIFIE">Modèle simplifié</option></select></Field>
           <Field label="Devise de référence"><input value={f.base_currency} onChange={set("base_currency")} maxLength={3} /></Field>
-          <label><input type="checkbox" checked={f.tva_only} onChange={(e) => setF({ ...f, tva_only: e.target.checked })} /> Client TVA seule (sans comptabilité complète)</label>
+          <div className="form-checks">
+            <label className="check">
+              <input type="checkbox" checked={f.tva_only} onChange={(e) => setF({ ...f, tva_only: e.target.checked })} />
+              <span>Client TVA seule (sans comptabilité complète)</span>
+            </label>
+          </div>
         </fieldset>
         {manage && <div className="toolbar"><button className="primary">Enregistrer</button></div>}
       </form>

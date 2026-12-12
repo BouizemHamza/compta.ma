@@ -31,11 +31,11 @@ export default function ParametresCompta() {
           <Field label="Préfixe des comptes clients" hint="3 à 8 chiffres"><input aria-label="Préfixe clients" value={f.client_account_prefix} onChange={set("client_account_prefix")} /></Field>
           <Field label="Préfixe des comptes fournisseurs"><input aria-label="Préfixe fournisseurs" value={f.supplier_account_prefix} onChange={set("supplier_account_prefix")} /></Field>
           <Field label="Chiffres du numéro de tiers" hint={`Premier client : ${example} (10 chiffres au total maximum)`}><input aria-label="Chiffres du numéro de tiers" type="number" min={1} max={6} value={f.tiers_suffix_width} onChange={set("tiers_suffix_width")} /></Field>
-          <h3 style={{ gridColumn: "1/-1" }}>Lettrage</h3>
+          <h3>Lettrage</h3>
           <Field label="Tolérance de lettrage (MAD)" hint="0 = désactivée. Un écart ≤ tolérance est passé en gain/perte (droit de validation requis)."><input aria-label="Tolérance de lettrage" value={f.lettering_tolerance} onChange={set("lettering_tolerance")} /></Field>
           <Field label="Compte d'écart — gain" hint="À choisir avec l'expert (documents contradictoires)"><input aria-label="Compte écart gain" value={f.lettering_gain_account} onChange={set("lettering_gain_account")} /></Field>
           <Field label="Compte d'écart — perte"><input aria-label="Compte écart perte" value={f.lettering_loss_account} onChange={set("lettering_loss_account")} /></Field>
-          <h3 style={{ gridColumn: "1/-1" }}>Devises (réévaluation de clôture)</h3>
+          <h3>Devises (réévaluation de clôture)</h3>
           <Field label="Écart de conversion — Actif (perte latente)" hint="À confirmer par l'expert (Q26, ex. 3701/3702)"><input aria-label="Compte écart conversion actif" value={f.fx_conversion_asset_account} onChange={set("fx_conversion_asset_account")} /></Field>
           <Field label="Écart de conversion — Passif (gain latent)" hint="À confirmer par l'expert (Q26, ex. 4701/4702)"><input aria-label="Compte écart conversion passif" value={f.fx_conversion_liability_account} onChange={set("fx_conversion_liability_account")} /></Field>
         </fieldset>

@@ -10,7 +10,7 @@ interface DocDetail extends DocRow { comments: { id: string; author: string; bod
 
 /** Simplified portal layout for CLIENT_USER: ONLY upload & their company's document inbox (no ledger navigation). */
 export default function ClientPortal() {
-  const { user, company, companies, setCompanyId, logout, lang, setLang, t } = useApp();
+  const { user, company, companies, setCompanyId, logout, t } = useApp();
   const base = `/companies/${company?.id}/ineo`;
   const [kind, setKind] = useState("PURCHASE_INVOICE");
   const [drag, setDrag] = useState(false);
@@ -58,14 +58,6 @@ export default function ClientPortal() {
           </select></label>
         ) : <span className="muted">{company?.name}</span>}
         <div className="spacer" />
-        <button
-          type="button"
-          onClick={() => setLang(lang === "fr" ? "ar" : "fr")}
-          data-testid="lang-toggle"
-          aria-label={lang === "fr" ? "Passer en arabe (RTL)" : "Passer en français (LTR)"}
-        >
-          {lang === "fr" ? "العربية" : "FR"}
-        </button>
         <span className="muted small">{user?.email}</span>
         <button type="button" onClick={() => logout()}>{t("Déconnexion")}</button>
       </header>

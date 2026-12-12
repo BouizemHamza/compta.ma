@@ -36,7 +36,12 @@ export default function TvaParametres() {
           <fieldset disabled={!manage} className="form-grid contents">
             <Field label="Compte TVA due"><input value={cur.account_due} onChange={(e) => setF({ ...f, account_due: e.target.value })} data-testid="tp-due" /></Field>
             <Field label="Compte crédit de TVA"><input value={cur.account_credit} onChange={(e) => setF({ ...f, account_credit: e.target.value })} data-testid="tp-credit" /></Field>
-            <label><input type="checkbox" checked={cur.prorata_enabled} onChange={(e) => setF({ ...f, prorata_enabled: e.target.checked })} /> Appliquer le prorata de déduction annuel</label>
+            <div className="form-checks">
+              <label className="check">
+                <input type="checkbox" checked={cur.prorata_enabled} onChange={(e) => setF({ ...f, prorata_enabled: e.target.checked })} />
+                <span>Appliquer le prorata de déduction annuel</span>
+              </label>
+            </div>
           </fieldset>
           {manage && <div className="toolbar"><button className="primary" data-testid="tp-save">Enregistrer</button></div>}
         </form>

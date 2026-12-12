@@ -109,10 +109,10 @@ export default function CabinetDashboard() {
             {t("Date de référence")} : <strong>{data ? fmtDate(data.as_of) : "…"}</strong>
           </p>
         </div>
-        <div className="toolbar">
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <div className="toolbar" style={{ alignItems: "center" }}>
+          <label className="inline">
             {t("Date de référence")}
-            <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} data-testid="cab-as-of" />
+            <input type="date" value={asOf || data?.as_of || ""} onChange={(e) => setAsOf(e.target.value)} data-testid="cab-as-of" />
           </label>
           <button type="button" onClick={reload}>{t("Actualiser")}</button>
         </div>
@@ -155,7 +155,7 @@ export default function CabinetDashboard() {
             </div>
           </div>
 
-          <div className="toolbar" style={{ marginBottom: 12 }}>
+          <div className="toolbar" style={{ marginBottom: 12, alignItems: "center" }}>
             <input
               placeholder="Filtrer par société ou ICE…"
               value={search}
@@ -169,14 +169,14 @@ export default function CabinetDashboard() {
               <option value="SOON">TVA en retard ou sous 7 j</option>
               <option value="PENDING">TVA non déposées</option>
             </select>
-            <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <label className="check">
               <input
                 type="checkbox"
                 checked={onlyAttention}
                 onChange={(e) => setOnlyAttention(e.target.checked)}
                 data-testid="cab-only-attention"
               />
-              Dossiers à traiter uniquement
+              <span>Dossiers à traiter uniquement</span>
             </label>
           </div>
 

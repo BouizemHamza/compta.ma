@@ -3,7 +3,7 @@ import { useApp } from "./AppContext";
 import { NAV } from "./nav";
 
 export default function Layout() {
-  const { user, companies, company, fiscalYears, fiscalYear, setCompanyId, setFiscalYearId, logout, lang, setLang, t } = useApp();
+  const { user, companies, company, fiscalYears, fiscalYear, setCompanyId, setFiscalYearId, logout, t } = useApp();
   return (
     <div className="shell">
       <a href="#main-content" className="skip-link" data-testid="skip-link">
@@ -39,14 +39,6 @@ export default function Layout() {
             </select>
           </label>
           <span className="spacer" />
-          <button
-            type="button"
-            onClick={() => setLang(lang === "fr" ? "ar" : "fr")}
-            data-testid="lang-toggle"
-            aria-label={lang === "fr" ? "Passer en arabe (RTL)" : "Passer en français (LTR)"}
-          >
-            {lang === "fr" ? "العربية" : "FR"}
-          </button>
           <span className="muted">{user?.email}</span>
           <button type="button" onClick={() => logout()}>{t("Déconnexion")}</button>
         </header>

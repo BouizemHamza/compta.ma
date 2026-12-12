@@ -328,6 +328,9 @@ def entries(request, company_id):
     if g.get("q"):
         qs = qs.filter(Q(description__icontains=g["q"]) | Q(document_ref__icontains=g["q"]))
     qs = qs.order_by("-entry_date", "-created_at")
+    if g.get("page_size") == "all":
+        rows = [entry_json(e) for e in qs]
+        return {"count": len(rows), "page": 1, "pages": 1, "results": rows}
     try:
         size = max(1, min(int(g.get("page_size", 25)), 200))
         page = max(1, int(g.get("page", 1)))

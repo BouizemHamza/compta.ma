@@ -18,7 +18,6 @@ export default function Entries() {
   const [q, setQ] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(sp.get("open"));
   const [detail, setDetail] = useState<EntryDto | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -28,11 +27,11 @@ export default function Entries() {
   const journals = useFetch(() => (company ? api<Journal[]>(`${base}/journals/`) : Promise.resolve([])), [company?.id]);
   const list = useFetch(
     () => (company && fiscalYear
-      ? api<EntryPage>(`${base}/entries/` + qs({ fiscal_year: fiscalYear.id, journal, status, q, date_from: from, date_to: to, page }))
+      ? api<EntryPage>(`${base}/entries/` + qs({ fiscal_year: fiscalYear.id, journal, status, q, date_from: from, date_to: to, page_size: "all" }))
       : Promise.resolve(null)),
-    [company?.id, fiscalYear?.id, journal, status, q, from, to, page]);
+    [company?.id, fiscalYear?.id, journal, status, q, from, to]);
 
-  const filt = (fn: (v: string) => void) => (e: { target: { value: string } }) => { fn(e.target.value); setPage(1); setSelected(new Set()); };
+  const filt = (fn: (v: string) => void) => (e: { target: { value: string } }) => { fn(e.target.value); setSelected(new Set()); };
 
   async function toggle(e: EntryDto) {
     if (open === e.id) { setOpen(null); return; }
@@ -124,11 +123,7 @@ export default function Entries() {
               {!data.results.length && <tr><td colSpan={10} className="muted">Aucune écriture.</td></tr>}
             </tbody>
           </table>
-          <div className="pager">
-            <button disabled={page <= 1} onClick={() => setPage(page - 1)}>‹ Précédent</button>
-            <span>Page {data.page} / {data.pages} — {data.count} écriture(s)</span>
-            <button disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Suivant ›</button>
-          </div>
+          <p className="muted small" style={{ marginTop: 8 }}>{data.count} écriture(s)</p>
         </>
       )}
     </div>

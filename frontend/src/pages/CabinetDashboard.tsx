@@ -71,7 +71,7 @@ function fmtDate(iso: string) {
 }
 
 export default function CabinetDashboard() {
-  const { setCompanyId } = useApp();
+  const { setCompanyId, t } = useApp();
   const navigate = useNavigate();
   const [asOf, setAsOf] = useState("");
   const [search, setSearch] = useState("");
@@ -104,44 +104,44 @@ export default function CabinetDashboard() {
     <div data-testid="cabinet-dashboard">
       <div className="dash-head">
         <div>
-          <h1>Tableau de bord cabinet</h1>
+          <h1>{t("Tableau de bord cabinet")}</h1>
           <p className="muted">
-            Vue consolidée de tous vos dossiers clients · Date de référence : <strong>{data ? fmtDate(data.as_of) : "…"}</strong>
+            {t("Date de référence")} : <strong>{data ? fmtDate(data.as_of) : "…"}</strong>
           </p>
         </div>
         <div className="toolbar">
           <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            Date de référence
+            {t("Date de référence")}
             <input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} data-testid="cab-as-of" />
           </label>
-          <button type="button" onClick={reload}>Actualiser</button>
+          <button type="button" onClick={reload}>{t("Actualiser")}</button>
         </div>
       </div>
 
       {error && <div className="error" role="alert">{error}</div>}
-      {loading && !data && <p className="muted">Chargement…</p>}
+      {loading && !data && <p className="muted">{t("Chargement…")}</p>}
 
       {data && (
         <>
           <div className="kpis" data-testid="cab-kpis" style={{ marginBottom: 16 }}>
             <div className="kpi">
-              <span className="kpi-label">Dossiers suivis</span>
+              <span className="kpi-label">{t("Dossiers suivis")}</span>
               <b className="kpi-value">{data.summary.companies_count}</b>
             </div>
             <div className="kpi">
-              <span className="kpi-label">Pièces INEO en attente</span>
+              <span className="kpi-label">{t("Pièces INEO en attente")}</span>
               <b className={"kpi-value" + (data.summary.total_pending_docs > 0 ? " bad" : "")} data-testid="kpi-pending-docs">
                 {data.summary.total_pending_docs}
               </b>
             </div>
             <div className="kpi">
-              <span className="kpi-label">Écritures en brouillon</span>
+              <span className="kpi-label">{t("Écritures en brouillon")}</span>
               <b className={"kpi-value" + (data.summary.total_drafts > 0 ? " bad" : "")} data-testid="kpi-drafts">
                 {data.summary.total_drafts}
               </b>
             </div>
             <div className="kpi">
-              <span className="kpi-label">Échéances TVA à traiter</span>
+              <span className="kpi-label">{t("Échéances TVA à traiter")}</span>
               <b className={"kpi-value" + (data.summary.tva_overdue > 0 ? " bad" : "")} data-testid="kpi-tva-pending">
                 {data.summary.tva_pending}
               </b>
@@ -150,7 +150,7 @@ export default function CabinetDashboard() {
               </span>
             </div>
             <div className="kpi">
-              <span className="kpi-label">Paies du mois en cours</span>
+              <span className="kpi-label">{t("Paies du mois en cours")}</span>
               <b className="kpi-value" data-testid="kpi-payroll-pending">{data.summary.payroll_pending}</b>
             </div>
           </div>
@@ -183,12 +183,12 @@ export default function CabinetDashboard() {
           <table className="table" data-testid="cab-table">
             <thead>
               <tr>
-                <th>Société</th>
-                <th>Pièces INEO</th>
-                <th>Brouillons</th>
-                <th>Échéance TVA</th>
-                <th>Paie du mois</th>
-                <th>Accès rapide</th>
+                <th>{t("Société")}</th>
+                <th>{t("Pièces INEO")}</th>
+                <th>{t("Brouillons")}</th>
+                <th>{t("Échéance TVA")}</th>
+                <th>{t("Paie du mois")}</th>
+                <th>{t("Accès rapide")}</th>
               </tr>
             </thead>
             <tbody>

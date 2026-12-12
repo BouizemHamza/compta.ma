@@ -10,7 +10,7 @@ const fm = (v: string) => formatCents(apiToCents(v));
 const fd = (iso: string) => iso.split("-").reverse().join("/");
 
 export default function Entries() {
-  const { company, fiscalYear, can } = useApp();
+  const { company, fiscalYear, can, t } = useApp();
   const nav = useNavigate();
   const [sp] = useSearchParams();
   const [journal, setJournal] = useState("");
@@ -67,21 +67,21 @@ export default function Entries() {
   const data = list.data;
   return (
     <div>
-      <h2>Écritures</h2>
+      <h2>{t("Écritures")}</h2>
       <div className="toolbar">
-        <label>Journal<select value={journal} onChange={filt(setJournal)}><option value="">Tous</option>{journals.data?.map((j) => <option key={j.id} value={j.id}>{j.code}</option>)}</select></label>
-        <label>Statut<select value={status} onChange={filt(setStatus)}><option value="">Tous</option><option value="DRAFT">Brouillon</option><option value="VALIDATED">Validée</option></select></label>
+        <label>{t("Journal")}<select value={journal} onChange={filt(setJournal)}><option value="">{t("Toutes")}</option>{journals.data?.map((j) => <option key={j.id} value={j.id}>{j.code}</option>)}</select></label>
+        <label>{t("Statut")}<select value={status} onChange={filt(setStatus)}><option value="">{t("Toutes")}</option><option value="DRAFT">{t("Brouillon")}</option><option value="VALIDATED">{t("Validée")}</option></select></label>
         <label>Du<input type="date" value={from} onChange={filt(setFrom)} /></label>
         <label>Au<input type="date" value={to} onChange={filt(setTo)} /></label>
         <label>Recherche<input value={q} onChange={filt(setQ)} placeholder="libellé, n° pièce" /></label>
         {can("validate") && <button disabled={!selected.size} onClick={validateSelected}>Valider la sélection ({selected.size})</button>}
       </div>
-      {msg && <div className="info" role="status">{msg}</div>}
-      {list.error && <div className="error">{list.error}</div>}
+      {msg && <div className="info" role="status" aria-live="polite">{msg}</div>}
+      {list.error && <div className="error" role="alert">{list.error}</div>}
       {data && (
         <>
           <table className="grid" data-testid="entries">
-            <thead><tr><th></th><th>N°</th><th>Date</th><th>Jrnl</th><th>Libellé</th><th>Pièce</th><th className="num">Débit</th><th className="num">Crédit</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th></th><th>N°</th><th>{t("Date")}</th><th>Jrnl</th><th>{t("Libellé")}</th><th>{t("N° pièce")}</th><th className="num">{t("Débit")}</th><th className="num">{t("Crédit")}</th><th>{t("Statut")}</th><th></th></tr></thead>
             <tbody>
               {data.results.map((e) => (
                 <Fragment key={e.id}>

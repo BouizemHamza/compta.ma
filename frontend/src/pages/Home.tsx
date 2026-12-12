@@ -56,7 +56,7 @@ function MonthlyChart({ months }: { months: DashMonth[] }) {
 }
 
 export default function Home() {
-  const { company, fiscalYear } = useApp();
+  const { company, fiscalYear, t } = useApp();
   const { data, error, loading } = useFetch(
     () => (company && fiscalYear ? api<Dashboard>(`/companies/${company.id}/dashboard/` + qs({ fiscal_year: fiscalYear.id })) : Promise.resolve(null)),
     [company?.id, fiscalYear?.id]);
@@ -77,24 +77,24 @@ export default function Home() {
           <p className="muted">Exercice du {fd(fiscalYear.start_date)} au {fd(fiscalYear.end_date)} · {data?.fiscal_year_status === "OPEN" ? "ouvert" : "clos"}</p>
         </div>
         <div className="dash-actions">
-          <Link className="btn primary" to="/compta/saisie">Nouvelle écriture</Link>
-          <Link className="btn" to="/compta/balance">Balance</Link>
+          <Link className="btn primary" to="/compta/saisie">{t("Nouvelle écriture")}</Link>
+          <Link className="btn" to="/compta/balance">{t("Balance")}</Link>
         </div>
       </div>
       {error && <div className="error" role="alert">{error}</div>}
-      {loading && !data && <p className="muted">Chargement…</p>}
+      {loading && !data && <p className="muted">{t("Chargement…")}</p>}
       {data && (
         <>
           <div className="kpis">
-            <Kpi label="Produits" value={f(data.produits)} />
-            <Kpi label="Charges" value={f(data.charges)} />
-            <Kpi label="Résultat" value={f(data.result)} tone={apiToCents(data.result) < 0 ? "bad" : "good"} sub="Produits − charges" />
-            <Kpi label="Trésorerie" value={f(data.treasury)} tone={apiToCents(data.treasury) < 0 ? "bad" : undefined} sub="Comptes de classe 5" />
+            <Kpi label={t("Produits")} value={f(data.produits)} />
+            <Kpi label={t("Charges")} value={f(data.charges)} />
+            <Kpi label={t("Résultat")} value={f(data.result)} tone={apiToCents(data.result) < 0 ? "bad" : "good"} sub={t("Produits − charges")} />
+            <Kpi label={t("Trésorerie")} value={f(data.treasury)} tone={apiToCents(data.treasury) < 0 ? "bad" : undefined} sub={t("Comptes de classe 5")} />
           </div>
           <div className="dash-grid">
             <section className="card">
-              <div className="card-title"><h3>Activité mensuelle</h3>
-                <span className="legend"><i className="sw p" /> Produits <i className="sw c" /> Charges <i className="sw t" /> Trésorerie cumulée</span></div>
+              <div className="card-title"><h3>{t("Activité mensuelle")}</h3>
+                <span className="legend"><i className="sw p" /> {t("Produits")} <i className="sw c" /> {t("Charges")} <i className="sw t" /> {t("Trésorerie cumulée")}</span></div>
               <MonthlyChart months={data.months} />
             </section>
             <aside className="dash-side">

@@ -3,7 +3,7 @@
 One Django modular monolith, one PostgreSQL database, installable on a client's local server
 or in the cloud from the same Docker files.
 
-**Status: steps 1 to 10 done — complete unified web application.** Covers accounting core ("saisie au kilomètre" with analytic ventilation & multi-currency), master data & year-end closing, reports with PDF/Excel/CSV export, lettrage & bank reconciliation, fixed assets, TVA (including TVA-only mode), financial statements (Bilan, CPC, ESG, TFR, Résultat fiscal, État ICE, editable versioned templates), payroll (PAIE with dated CHECK parameter tables, Bulletin PDF, net-to-gross simulator, balanced `PAI` posting), and INEO (private document inbox, client portal for `CLIENT_USER`, pluggable OCR, explainable account suggestions, and DRAFT entry proposals). See `docs/FEATURE_MAP.md` and `docs/OPEN_QUESTIONS.md`.
+**Status: steps 1 to 10 + hardening items 1 to 7 done — complete unified web application.** Covers accounting core ("saisie au kilomètre" with analytic ventilation & multi-currency), master data & year-end closing, reports with PDF/Excel/CSV export, lettrage & bank reconciliation, fixed assets, TVA (including TVA-only mode), financial statements (Bilan, CPC, ESG, TFR, Résultat fiscal, État ICE, editable versioned templates), payroll (PAIE with dated CHECK parameter tables, Bulletin PDF, net-to-gross simulator, balanced `PAI` posting), INEO (private document inbox, client portal for `CLIENT_USER`, pluggable OCR, explainable account suggestions, and DRAFT entry proposals), users/roles administration (`manage_users`), consolidated cabinet dashboard, login hardening (rate limiting, password policy, idle timeout, optional RFC 6238 TOTP 2FA), SHA-256 verified backup/restore, 1M-line performance indexes, Arabic/RTL & keyboard accessibility, and verified Docker Compose deployment. See `docs/IMPLEMENTATION_LOG.md`, `docs/ONPREM_INSTALL.md`, `docs/FEATURE_MAP.md`, and `docs/OPEN_QUESTIONS.md`.
 
 ## Run it on your computer (Windows, step by step)
 Install once: **Python 3.12+** (tick "Add python.exe to PATH") and **Node.js 22 LTS**. Then open a terminal
@@ -50,10 +50,11 @@ DATABASE_URL=postgres://user:pw@host:5432/db python manage.py test --noinput   #
 Real-browser check (needs Playwright + Chrome, server running on demo data): `python e2e/run_browser_test.py`.
 
 ## Install at a client (local server or VPS)
-Needs Docker + Docker Compose on a Linux machine/VM.
+Full step-by-step guide: **[docs/ONPREM_INSTALL.md](docs/ONPREM_INSTALL.md)**. Quick start (Docker + Docker Compose v2):
 ```bash
 cp .env.example .env     # edit SECRET_KEY, POSTGRES_PASSWORD, SITE_ADDRESS...
-docker compose up -d --build
+docker compose up -d --build --wait
+curl -sk https://localhost/health/
 docker compose exec web python manage.py createsuperuser
 ```
 - HTTPS: Caddy. Default is `tls internal` (own certificate, for intranet/VPN). For a public domain, remove that line in `deploy/Caddyfile`.
@@ -72,4 +73,4 @@ deploy/     Caddyfile, scripts      docs/    spec, roadmap, backlog, open questi
 e2e/        real-browser tests
 ```
 ## Not production-ready yet
-Only a 16-account STARTER chart, clearly labelled PLACEHOLDER statement templates (demo/tests only), and CHECK-status 2026 payroll tables ship; official CGNC charts, DGI Simpl-TVA/Simpl-IS/Simpl-IR specs, CNSS Damancom BDS spec, official liasse mappings, users/roles admin UI, login hardening (2FA/rate limiting), per-company backup/restore, and row-level security policies are still pending. See `docs/OPEN_QUESTIONS.md` and `docs/FEATURE_MAP.md`.
+Only a 16-account STARTER chart, clearly labelled PLACEHOLDER statement templates (demo/tests only), and CHECK-status 2026 payroll tables ship; official CGNC charts, DGI Simpl-TVA/Simpl-IS/Simpl-IR specs, CNSS Damancom BDS spec, official liasse mappings, production SMTP/OCR/ClamAV configuration, and PostgreSQL row-level security policies are still pending expert-comptable sign-off. See `docs/OPEN_QUESTIONS.md` and `docs/FEATURE_MAP.md`.

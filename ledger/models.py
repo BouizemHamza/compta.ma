@@ -286,7 +286,19 @@ class Entry(models.Model):
                 condition=Q(status="DRAFT") | Q(number__isnull=False, validated_at__isnull=False),
                 name="validated_entry_has_number"),
         ]
-        indexes = [models.Index(fields=["company", "fiscal_year", "entry_date"])]
+        indexes = [
+            models.Index(fields=["company", "fiscal_year", "entry_date"]),
+            models.Index(fields=["company"], condition=Q(status="DRAFT"), name="idx_entry_co_draft"),
+            models.Index(
+                fields=["company", "fiscal_year", "journal", "entry_date", "number"],
+                name="idx_entry_co_fy_jnl_dt_num",
+            ),
+            models.Index(
+                fields=["company", "fiscal_year", "entry_date", "id"],
+                condition=Q(status="VALIDATED") & ~Q(source_module="CLOSING"),
+                name="idx_entry_valid_fy_dt",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.journal.code}/{self.number or 'brouillon'}"
@@ -359,6 +371,27 @@ class EntryLine(models.Model):
             models.Index(fields=["company", "account"]),
             models.Index(fields=["company", "lettering"]),
             models.Index(fields=["company", "due_date"]),
+            models.Index(fields=["entry", "position"], name="idx_line_entry_pos"),
+            models.Index(
+                fields=["company", "account", "entry"],
+                condition=Q(lettering__isnull=True),
+                name="idx_line_unlet_co_acc",
+            ),
+            models.Index(
+                fields=["company", "third_party", "due_date"],
+                condition=Q(lettering__isnull=True, third_party__isnull=False),
+                name="idx_line_unlet_co_tp",
+            ),
+            models.Index(
+                fields=["company", "account"],
+                condition=Q(bank_match__isnull=True),
+                name="idx_line_unrec_bank",
+            ),
+            models.Index(
+                fields=["company", "tax_code"],
+                condition=Q(tax_code__isnull=False),
+                name="idx_line_co_tax",
+            ),
         ]
 
     def save(self, *args, **kwargs):

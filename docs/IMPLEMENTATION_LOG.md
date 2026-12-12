@@ -1,4 +1,4 @@
-# Compta MA — Developer Handoff & Implementation Log (Steps 7–10 + Hardening Items 1–4)
+# Compta MA — Developer Handoff & Implementation Log (Steps 7–10 + Hardening Items 1–7)
 
 This document records everything implemented, verified, and left intentionally gated on official Moroccan accounting/fiscal/payroll confirmations so an expert developer can audit, test, and extend `compta-ma` immediately.
 
@@ -36,12 +36,12 @@ cd compta-ma
 
 # 3. Full backend test suite on SQLite
 .\.venv\Scripts\python.exe manage.py test --noinput --parallel 4
-# Verified: Ran 299 tests in 666.863s — OK (skipped=10 PG-trigger-only tests)
+# Verified: Ran 299 tests in 893.500s — OK (skipped=10 PG-trigger-only tests)
 
 # 4. Full backend test suite on PostgreSQL 16 (runs all PG immutability triggers)
 $env:DATABASE_URL="postgres://compta:compta@127.0.0.1:5433/compta"
 .\.venv\Scripts\python.exe manage.py test --noinput --parallel 4
-# Verified: Ran 299 tests in 809.766s — OK (0 skipped)
+# Verified: Ran 299 tests in 1257.142s — OK (0 skipped)
 
 # 5. Production security audit (Django check --deploy)
 $env:DEBUG="0"; $env:SECRET_KEY="<64+ char random key>"; $env:ALLOWED_HOSTS="compta.example.ma"; $env:SECURE_COOKIES="1"
@@ -55,7 +55,7 @@ $env:DEBUG="0"; $env:SECRET_KEY="<64+ char random key>"; $env:ALLOWED_HOSTS="com
 
 # 7. Frontend unit tests, TypeScript check, and production build
 cd frontend
-npm run test        # Verified: 7 test files, 57 passed (57)
+npm run test        # Verified: 8 test files, 60 passed (60)
 npm run build       # Verified: tsc --noEmit (0 errors) && vite build OK
 
 # 8. End-to-end Playwright browser tests (run against a live runserver on http://127.0.0.1:8000)
@@ -68,6 +68,7 @@ cd ..
 .\.venv\Scripts\python.exe e2e/run_hardening2_test.py http://127.0.0.1:8000
 .\.venv\Scripts\python.exe e2e/run_hardening3_test.py http://127.0.0.1:8000
 .\.venv\Scripts\python.exe e2e/run_hardening4_test.py http://127.0.0.1:8000
+.\.venv\Scripts\python.exe e2e/run_hardening6_test.py http://127.0.0.1:8000
 ```
 
 ---
@@ -260,11 +261,71 @@ cd ..
 
 ---
 
-## 4. Remaining Optional Hardening Items (Not Started Yet)
-Per the cross-cutting hardening plan, items **(5)–(7)** remain queued:
-- **(5)** 1M entry-line performance pass with timings & indexes
-- **(6)** Arabic/RTL pass on main screens + keyboard/accessibility pass
-- **(7)** Docker Compose build & boot test (`/health/`) + on-premise install guide update
+### Hardening Item (5) — 1M Entry-Line Performance Pass & Indexes
+**Goal**: Generate a realistic 1,000,000 `EntryLine` dataset (500,000 balanced entries across 2 fiscal years, 80 tiers, ~95% lettered, ~500 drafts) on PostgreSQL 16, measure BEFORE timings & `EXPLAIN (ANALYZE, BUFFERS)` plans, add targeted indexes & query optimizations, and re-measure AFTER timings.
+
+- **Benchmark script**: `scripts/perf_1m_benchmark.py` (`--seed`, `--run`, `--explain`; not part of normal test suite).
+- **Indexes added** (`ledger/models.py` + `ledger/migrations/0011_perf_indexes.py`):
+  - `Entry`: `idx_entry_co_draft` (partial `status='DRAFT'`), `idx_entry_co_fy_jnl_dt_num`, `idx_entry_valid_fy_dt` (partial `status='VALIDATED' AND source_module <> 'CLOSING'`).
+  - `EntryLine`: `idx_line_entry_pos`, `idx_line_unlet_co_acc` (partial `lettering IS NULL`), `idx_line_unlet_co_tp` (partial `lettering IS NULL AND third_party IS NOT NULL`), `idx_line_unrec_bank` (partial `bank_match IS NULL`), `idx_line_co_tax` (partial `tax_code IS NOT NULL`), plus PostgreSQL-only covering index `idx_line_pg_tb_cover ON ledger_entryline (company_id, entry_id, account_id) INCLUDE (debit, credit)`.
+- **Query optimization** (`ledger/reports.py`): Skip redundant `entry__entry_date__lt=df` opening-balance scans in `general_ledger()` and `balance()` when `df <= fy.start_date`.
+- **Real BEFORE vs AFTER Timings (PostgreSQL 16, 500,000 entries / 1,000,000 lines)**:
+
+| Operation | BEFORE | AFTER | Speedup |
+|---|---:|---:|---:|
+| 1. `trial_balance` (FY26, 500k lines) | 1,534.1 ms | **552.0 ms** | **2.8×** |
+| 2. `balance` report (Q1 2026) | 1,452.2 ms | **431.9 ms** | **3.4×** |
+| 3. `grand_livre` (1 client, Q1 2026) | 1,426.3 ms | **292.7 ms** | **4.9×** |
+| 4. `aged_balance` CLIENT (as_of 2026-06-30) | 1,483.6 ms | **647.6 ms** | **2.3×** |
+| 5. `justificatif` de solde (1 client) | 1,281.8 ms | **366.7 ms** | **3.5×** |
+| 6. `entries` list page 1 (FY26, journal VEN) | 29.0 ms (DB 2.26 ms) | **11.4 ms (DB 0.20 ms)** | **2.5× (11× DB)** |
+| 7. Cabinet/dashboard `DRAFT` count | 176.4 ms (DB 131.9 ms) | **4.7 ms (DB 0.24 ms)** | **37× (554× DB)** |
+| 8. Lettrage unlettered lines (1 client) | 210.0 ms (DB 162.7 ms) | **157.3 ms (DB 104.1 ms)** | **1.3× (1.6× DB)** |
+
+- **Verification**:
+  - Throwaway `compta_perf_1m` DB dropped after benchmarking.
+  - `manage.py makemigrations --check --dry-run` -> `No changes detected`.
+  - Full backend tests: **299 total tests OK** on **SQLite** (`skipped=10`) AND **PostgreSQL 16** (`0 skipped`).
+
+---
+
+### Hardening Item (6) — Arabic/RTL Pass & Keyboard/Accessibility Pass
+**Goal**: Full French / Arabic (`FR` / `العربية`) switching with automatic `dir="rtl"` & `lang="ar"`, CSS logical properties, numeric LTR isolation, and keyboard/accessibility polish across the shell and main screens.
+
+- **Frontend i18n & RTL**:
+  - `frontend/src/lib/i18n.ts` + `frontend/src/lib/i18n.test.ts`: Typed FR/AR dictionary (70+ navigation, login, portal, dashboard, cabinet, saisie, entries, and balance labels) + `dirFor`, `normalizeLang`, `applyDocumentLang`, persisted in `localStorage` via `AppContext.tsx` (defaults to `fr`).
+  - `frontend/src/app.css`: Upgraded physical left/right rules to CSS logical properties (`text-align: start/end`, `border-inline-start`, `margin-inline-start/end`, `padding-inline-start`, `inset-inline-start`), isolated `.num`, `.kpi-value`, `input.num`, and `code` with `direction: ltr; unicode-bidi: isolate` so negative MAD amounts and account codes never scramble in RTL, added Arabic system font stack, `.skip-link`, high-contrast `:focus-visible` outlines, and `@media (prefers-reduced-motion: reduce)`.
+  - Wired language switcher (`data-testid="lang-toggle"`), skip-to-content link (`#main-content`), semantic `<aside>`/`<nav>`/`<main tabIndex={-1}>` landmarks, `aria-live="polite"` status banners, and `Escape` dialog dismissal into `Layout.tsx`, `Login.tsx`, `ClientPortal.tsx`, `Home.tsx`, `CabinetDashboard.tsx`, `Saisie.tsx`, `Entries.tsx`, and `Balance.tsx`.
+- **Verification**:
+  - Frontend tests: **`8 passed (8)` / `60 passed (60)`** Vitest tests; `tsc --noEmit` 0 errors; `vite build` OK (`dist/assets/index-Bfa7RT2N.js`, `dist/assets/index-CvEWip7K.css`).
+  - Browser E2E (`e2e/run_hardening6_test.py`): Verified FR -> AR toggle (`lang="ar"`, `dir="rtl"`), sidebar flips right in RTL & left in LTR, zero horizontal overflow across Login/Dashboard/Cabinet/Saisie/Entries/Balance, numeric columns keep `direction: ltr`, skip-link focuses into viewport, and keyboard `Enter` switches back to FR LTR -> **`HARDENING 6 BROWSER TEST OK`**.
+
+---
+
+### Hardening Item (7) — Docker Compose Build/Boot Test & On-Premise Install Guide
+**Goal**: Verify full 3-container Docker Compose build & boot (`db` + `web` + `caddy`), hit `/health/` and `/api/auth/session/` over HTTPS, verify `check --deploy` inside the live container, and publish a complete on-premise install guide.
+
+- **Changes**:
+  - `.dockerignore`: Added `.venv`, `media`, `staticfiles`, `*.log` to keep build context lean.
+  - `Dockerfile`: Added `sed -i 's/\r$//' /entrypoint.sh` so Windows checkouts never fail Linux `/bin/sh` execution.
+  - `docker-compose.yml`: Added `web` `/health/` healthcheck (`caddy` waits for `web: condition: service_healthy`), configurable `HTTP_PORT`/`HTTPS_PORT` (default `80`/`443`), and passthrough for security/email/upload env vars.
+  - `.env.example`: Documented all security, session, rate-limit, port, and email env vars.
+  - `docs/ONPREM_INSTALL.md` + `README.md`: Complete step-by-step on-premise & cloud deployment, HTTPS modes (`tls internal` CA export vs Let's Encrypt), backup/restore cron, upgrades, and troubleshooting.
+- **Real Docker Compose Build & Boot Verification** (`docker compose -p compta_boot_test up -d --build --wait`):
+  - Multi-stage image built (`node:22-slim` -> `vite build` -> `python:3.12-slim` -> `collectstatic` 127 files copied, 381 post-processed).
+  - All 3 containers booted and passed healthchecks (`db` healthy, `web` healthy, `caddy` Up).
+  - Inside `web`: `http://127.0.0.1:8000/health/` -> **`200 {"status": "ok"}`**.
+  - Through **Caddy HTTPS** (`https://localhost:18443`):
+    - `/health/` -> **`200`**, `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`, `{"status": "ok"}`
+    - `/api/auth/session/` -> **`200`**, `{"authenticated": false, "user": null, "csrf": "..."}`
+    - `/` -> **`200`**, built React SPA `index.html`
+  - Inside live `web`: `python manage.py check --deploy` -> **`System check identified no issues (0 silenced).`**
+  - Clean teardown with `docker compose -p compta_boot_test down -v`.
+
+---
+
+## 4. Project Status
+All **10 core steps** and all **7 cross-cutting hardening items** are complete and verified. Remaining items before live Moroccan production launch are strictly official external data/specs requiring expert-comptable sign-off (listed below).
 
 ---
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { api, setUnauthorizedHandler } from "./api";
+import { applyDocumentLang, Dir, dirFor, Lang, normalizeLang, translate } from "./lib/i18n";
 import type { Company, FiscalYear, User } from "./types";
 
 interface Ctx {
@@ -9,6 +10,10 @@ interface Ctx {
   company: Company | null;
   fiscalYears: FiscalYear[];
   fiscalYear: FiscalYear | null;
+  lang: Lang;
+  dir: Dir;
+  setLang: (l: Lang) => void;
+  t: (frText: string) => string;
   can: (perm: string) => boolean;
   setCompanyId: (id: string) => void;
   setFiscalYearId: (id: string) => void;
@@ -37,6 +42,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [companyId, setCid] = useState<string | null>(store.get("companyId"));
   const [fiscalYears, setYears] = useState<FiscalYear[]>([]);
   const [fyId, setFid] = useState<string | null>(store.get("fiscalYearId"));
+  const [lang, setLangState] = useState<Lang>(() => normalizeLang(store.get("lang")));
+
+  useEffect(() => { applyDocumentLang(lang); }, [lang]);
+  const setLang = useCallback((l: Lang) => { setLangState(l); store.set("lang", l); }, []);
 
   useEffect(() => { setUnauthorizedHandler(() => { setUser(null); setCompanies([]); }); }, []);
 
@@ -69,6 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => ({
     user, ready, companies, company, fiscalYears, fiscalYear,
+    lang, dir: dirFor(lang), setLang, t: (s) => translate(lang, s),
     can: (p) => !!company && company.permissions.includes(p),
     setCompanyId: (id) => { setCid(id); store.set("companyId", id); },
     setFiscalYearId: (id) => { setFid(id); store.set("fiscalYearId", id); },
@@ -84,7 +94,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => { await api("/auth/logout/", { method: "POST" }); setUser(null); setCompanies([]); },
     refreshYears: () => loadYears(companyId, canRead),
-  }), [user, ready, companies, company, fiscalYears, fiscalYear, companyId, canRead, loadYears]);
+  }), [user, ready, companies, company, fiscalYears, fiscalYear, lang, setLang, companyId, canRead, loadYears]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

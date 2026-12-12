@@ -16,7 +16,7 @@ COPY . .
 COPY --from=frontend /frontend/dist /app/frontend/dist
 RUN SECRET_KEY=build-only python manage.py collectstatic --noinput
 COPY deploy/entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh && useradd -r app && mkdir -p /data/media && chown -R app /data
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh && useradd -r app && mkdir -p /data/media && chown -R app /data
 USER app
 EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]

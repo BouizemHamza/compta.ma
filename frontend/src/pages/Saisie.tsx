@@ -26,7 +26,7 @@ const TYPE_LABEL: Record<string, string> = { TIERS_CLIENT: "Client", TIERS_FOURN
 const blankRows = () => [emptyLine(), emptyLine()];
 
 export default function Saisie() {
-  const { company, fiscalYear, can } = useApp();
+  const { company, fiscalYear, can, t: tr } = useApp();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const editId = params.get("edit");
@@ -304,6 +304,7 @@ export default function Saisie() {
   }
 
   function onFormKey(e: KeyboardEvent) {
+    if (e.key === "Escape" && analyticRow !== null) { setAnalyticRow(null); return; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(false); }
     else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); save(true); }
   }
@@ -316,24 +317,24 @@ export default function Saisie() {
 
   return (
     <div onKeyDown={onFormKey}>
-      <h2>{editId ? "Modifier un brouillon" : "Saisie des écritures"}</h2>
-      {closed && <div className="error">L'exercice sélectionné n'est pas ouvert : saisie impossible.</div>}
+      <h2>{editId ? "Modifier un brouillon" : tr("Saisie des écritures")}</h2>
+      {closed && <div className="error" role="alert">L'exercice sélectionné n'est pas ouvert : saisie impossible.</div>}
       <div className="header-form">
-        <label>Journal
-          <select aria-label="Journal" value={journal} onChange={(e) => setJournal(e.target.value)}>
+        <label>{tr("Journal")}
+          <select aria-label={tr("Journal")} value={journal} onChange={(e) => setJournal(e.target.value)}>
             {journals.data?.map((j) => <option key={j.id} value={j.id}>{j.code} — {j.name}</option>)}
           </select>
         </label>
-        <label>Date<input aria-label="Date" type="date" value={date} min={fiscalYear.start_date} max={fiscalYear.end_date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label>N° pièce<input aria-label="N° pièce" value={docRef} onChange={(e) => setDocRef(e.target.value)} /></label>
-        <label className="grow">Libellé<input aria-label="Libellé de l'écriture" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+        <label>{tr("Date")}<input aria-label={tr("Date")} type="date" value={date} min={fiscalYear.start_date} max={fiscalYear.end_date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label>{tr("N° pièce")}<input aria-label={tr("N° pièce")} value={docRef} onChange={(e) => setDocRef(e.target.value)} /></label>
+        <label className="grow">{tr("Libellé")}<input aria-label="Libellé de l'écriture" value={description} onChange={(e) => setDescription(e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Colonnes avancées</label>
-        <label className="check"><input type="checkbox" checked={showAnalytic} onChange={(e) => setShowAnalytic(e.target.checked)} data-testid="toggle-analytic" /> Analytique</label>
+        <label className="check"><input type="checkbox" checked={showAnalytic} onChange={(e) => setShowAnalytic(e.target.checked)} data-testid="toggle-analytic" /> {tr("Analytique")}</label>
         <label className="check"><input type="checkbox" checked={showFx} onChange={(e) => setShowFx(e.target.checked)} data-testid="toggle-fx" /> Devises</label>
       </div>
 
       <table className="grid entry-grid" data-testid="entry-grid">
-        <thead><tr><th>#</th>{cols.map((c) => <th key={c} className={`c-${c}` + (c === "debit" || c === "credit" ? " num" : "")}>{TITLES[c]}</th>)}
+        <thead><tr><th>#</th>{cols.map((c) => <th key={c} className={`c-${c}` + (c === "debit" || c === "credit" ? " num" : "")}>{tr(TITLES[c])}</th>)}
           {showFx && <><th>Devise</th><th className="num">Montant devise</th><th className="num">Taux</th></>}
           {showAnalytic && <th>Analytique</th>}
           <th>Intitulé du compte</th></tr></thead>
@@ -411,7 +412,7 @@ export default function Saisie() {
         </tbody>
         <tfoot>
           <tr>
-            <th colSpan={1 + cols.indexOf("debit")}>Totaux</th>
+            <th colSpan={1 + cols.indexOf("debit")}>{tr("Totaux")}</th>
             <th className="num" data-testid="total-debit">{formatCents(t.debit)}</th>
             <th className="num" data-testid="total-credit">{formatCents(t.credit)}</th>
             <th colSpan={cols.length - cols.indexOf("credit") + (showFx ? 3 : 0) + (showAnalytic ? 1 : 0)} className={t.diff === 0 ? "ok" : "neg"} data-testid="diff">
@@ -464,11 +465,11 @@ export default function Saisie() {
         </div>
       )}
 
-      {message && <div className={message.kind === "ok" ? "info" : "error"} role="status">{message.text}</div>}
+      {message && <div className={message.kind === "ok" ? "info" : "error"} role="status" aria-live="polite">{message.text}</div>}
       <div className="toolbar">
-        <button disabled={busy || closed} onClick={() => save(false)}>Enregistrer le brouillon (Ctrl+S)</button>
-        {can("validate") && <button className="primary" disabled={busy || closed} onClick={() => save(true)}>Valider (Ctrl+Entrée)</button>}
-        <button onClick={() => reset()} disabled={busy}>Vider</button>
+        <button disabled={busy || closed} onClick={() => save(false)}>{tr("Enregistrer le brouillon (Ctrl+S)")}</button>
+        {can("validate") && <button className="primary" disabled={busy || closed} onClick={() => save(true)}>{tr("Valider (Ctrl+Entrée)")}</button>}
+        <button onClick={() => reset()} disabled={busy}>{tr("Vider")}</button>
         <span className="muted small">Entrée : cellule suivante · ↑↓ : changer de ligne · Échap : fermer la liste</span>
       </div>
     </div>

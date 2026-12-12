@@ -1,8 +1,12 @@
 .git
+.venv
 __pycache__
 *.pyc
+*.log
 .env
 db.sqlite3
 backups
+media
+staticfiles
 frontend/node_modules
 frontend/dist

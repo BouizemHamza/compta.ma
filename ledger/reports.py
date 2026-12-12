@@ -100,8 +100,9 @@ def general_ledger(company, fy, *, date_from=None, date_to=None, account_from=""
         return r[0]
 
     openings = {}
-    for r in base.filter(entry__entry_date__lt=df).values(*key_fields).annotate(d=Sum("debit"), c=Sum("credit")):
-        openings[r[key_fields[0]]] = ((r["d"] or ZERO) - (r["c"] or ZERO), r[key_fields[1]])
+    if df > fy.start_date:
+        for r in base.filter(entry__entry_date__lt=df).values(*key_fields).annotate(d=Sum("debit"), c=Sum("credit")):
+            openings[r[key_fields[0]]] = ((r["d"] or ZERO) - (r["c"] or ZERO), r[key_fields[1]])
     rows_q = (base.filter(entry__entry_date__gte=df, entry__entry_date__lte=dt)
               .select_related(None)
               .order_by("entry__entry_date", "entry__journal__code", F("entry__number").asc(nulls_last=True),
@@ -227,9 +228,10 @@ def balance(company, fy, *, date_from=None, date_to=None, classes=(), only_moved
     else:
         keys = ("account_id", "account__label", "account__code")
     data = {}
-    for r in base.filter(entry__entry_date__lt=df).values(*keys).annotate(d=Sum("debit"), c=Sum("credit")):
-        data[r[keys[0]]] = {"label": r[keys[1]], "code": r[keys[2]] or "", "open": (r["d"] or ZERO) - (r["c"] or ZERO),
-                            "d": ZERO, "c": ZERO}
+    if df > fy.start_date:
+        for r in base.filter(entry__entry_date__lt=df).values(*keys).annotate(d=Sum("debit"), c=Sum("credit")):
+            data[r[keys[0]]] = {"label": r[keys[1]], "code": r[keys[2]] or "", "open": (r["d"] or ZERO) - (r["c"] or ZERO),
+                                "d": ZERO, "c": ZERO}
     for r in base.filter(entry__entry_date__gte=df, entry__entry_date__lte=dt).values(*keys).annotate(
             d=Sum("debit"), c=Sum("credit")):
         e = data.setdefault(r[keys[0]], {"label": r[keys[1]], "code": r[keys[2]] or "", "open": ZERO, "d": ZERO, "c": ZERO})

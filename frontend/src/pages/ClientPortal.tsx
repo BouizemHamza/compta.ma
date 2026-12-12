@@ -10,7 +10,7 @@ interface DocDetail extends DocRow { comments: { id: string; author: string; bod
 
 /** Simplified portal layout for CLIENT_USER: ONLY upload & their company's document inbox (no ledger navigation). */
 export default function ClientPortal() {
-  const { user, company, companies, setCompanyId, logout } = useApp();
+  const { user, company, companies, setCompanyId, logout, lang, setLang, t } = useApp();
   const base = `/companies/${company?.id}/ineo`;
   const [kind, setKind] = useState("PURCHASE_INVOICE");
   const [drag, setDrag] = useState(false);
@@ -49,19 +49,28 @@ export default function ClientPortal() {
 
   return (
     <div data-testid="client-portal">
+      <a href="#portal-main" className="skip-link" data-testid="skip-link">{t("Aller au contenu principal")}</a>
       <header className="topbar">
-        <strong style={{ color: "var(--brand)", fontSize: 18 }}>Compta MA — Portail client</strong>
+        <strong style={{ color: "var(--brand)", fontSize: 18 }}>{t("Compta MA — Portail client")}</strong>
         {companies.length > 1 ? (
-          <label>Société<select value={company?.id ?? ""} onChange={(e) => setCompanyId(e.target.value)}>
+          <label>{t("Société")}<select value={company?.id ?? ""} onChange={(e) => setCompanyId(e.target.value)}>
             {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></label>
         ) : <span className="muted">{company?.name}</span>}
         <div className="spacer" />
+        <button
+          type="button"
+          onClick={() => setLang(lang === "fr" ? "ar" : "fr")}
+          data-testid="lang-toggle"
+          aria-label={lang === "fr" ? "Passer en arabe (RTL)" : "Passer en français (LTR)"}
+        >
+          {lang === "fr" ? "العربية" : "FR"}
+        </button>
         <span className="muted small">{user?.email}</span>
-        <button onClick={() => logout()}>Déconnexion</button>
+        <button type="button" onClick={() => logout()}>{t("Déconnexion")}</button>
       </header>
-      <main className="content" style={{ maxWidth: 1000, margin: "0 auto" }}>
-        <h2>Déposer vos pièces comptables</h2>
+      <main id="portal-main" tabIndex={-1} className="content" style={{ maxWidth: 1000, margin: "0 auto" }}>
+        <h2>{t("Déposer vos pièces comptables")}</h2>
         {msg && <Banner kind={msg.kind}>{msg.text}</Banner>}
         <div className="card" onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
           style={{ border: drag ? "2px dashed var(--brand)" : "2px dashed var(--line)", textAlign: "center", marginBottom: 16 }}>

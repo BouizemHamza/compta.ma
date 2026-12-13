@@ -1,6 +1,6 @@
 # Reference data received 2026-12-05 (web-search answers, NOT from the expert-comptable)
 
-Status legend: OK = matches several independent sources / standard practice. CHECK = plausible, expert must confirm.
+Status legend: CONFIRMED = sourced directly from an official/primary legal or regulator document. OK = matches several independent sources / standard practice. CHECK = plausible / multi-source secondary convergence without primary decree text — expert must confirm.
 WRONG = contradicts better sources. UNVERIFIED = could not be confirmed, do not rely on it.
 
 | Item | Status | Note |
@@ -11,12 +11,14 @@ WRONG = contradicts better sources. UNVERIFIED = could not be confirmed, do not 
 | Closing entry for classes 6/7 (RAZ) + à-nouveaux without 6/7 | OK (standard) | Implemented. Closing entry is excluded from CPC/ESG/trial balance by default. |
 | À-nouveaux: tiers line by line, other accounts by balance | OK | Implemented. Bank (5141) outstanding items detail: to build with bank reconciliation. |
 | Payroll accounts 61711, 61741, 61742, 61743, 61771, 4441, 4443, 44525... | CHECK | Only 617/6171 and 4432 were corroborated. Will live in a configurable mapping table, not in code. |
-| CNSS 4.48% / 8.98% (cap 6,000), AMO 2.26% / 2.26%, AMO solidarité 1.85%, TFP 1.60%, AF 6.40% | OK | Match several 2026 sources. Still stored as dated data. |
-| Frais professionnels: 35% up to 78,000/yr, 25% above, cap 35,000/yr | CHECK | Sources disagree on the cap (30,000 vs 35,000). |
-| Family deduction 50 DH/month (600/yr), max 6 persons | CHECK | One 2026 source says 600/yr, another says 500/yr. Confirm in the Finance Law text. |
-| ~~Monthly IR bracket table in the FIRST document~~ | WRONG (superseded) | The first document mixed old thresholds and the old 38% rate. The 2nd document (2026-12-06) corrected it: see update 2 below. |
-| Annual IR 2026: 0-40k 0%; 40-60k 10%; 60-80k 20%; 80-100k 30%; 100-180k 34%; >180k 37% | OK | Several sources. Monthly equivalent below is derived (annual / 12). |
-| IR for 2027+ | OPEN | The 2027 Finance Bill (PLF) proposes a new reform (salaries under 10,000 DH/month exempt from Jan 2027, lower top rate later). Not final: wait for the published Loi de Finances 2027. |
+| CNSS Allocations familiales 6.40% pat / 0% sal (uncapped), Prestations court terme 1.05% pat / 0.52% sal (cap 6,000), Prestations long terme 7.93% pat / 3.96% sal (cap 6,000) | **CONFIRMED** | Fiche synthétique CNSS, ACAPS (acaps.ma), référence légale Dahir n°1-59-148 du 31/12/1959 et Dahir n°1-72-184 (1972). Total capped prestations = 8.98% pat / 4.48% sal (short-term 1.05/0.52% replaces older 0.67/0.33% split). |
+| CNSS AMO 4.11% pat / 2.26% sal (uncapped), IPE 0.38% pat / 0.19% sal (cap 6,000), Formation professionnelle (TFP) 1.60% pat / 0% sal (uncapped) | CHECK | High-confidence multi-source convergence — Convergent secondary sources (humantal.ma, upsilon-consulting.com, wafir.ma, macalculatriceenligne.com), no primary decree obtained — do not raise above CHECK until a décret/arrêté or an actual payslip confirms it. |
+| Frais professionnels: 35% if annual gross taxable <= 78,000 MAD, 25% above, cap 35,000 MAD/yr | **CONFIRMED** | CGI 2026, Articles 59-I, 73-I, 74 — JO n°7465 bis du 16/12/2025, Dahir n°1-25-67 du 10/12/2025. |
+| Family deduction 600 MAD/yr (50 MAD/month) per dependent, cap 3,600 MAD/yr (max 6 dependents), deducted from computed tax | **CONFIRMED** | CGI 2026, Articles 59-I, 73-I, 74 — JO n°7465 bis du 16/12/2025, Dahir n°1-25-67 du 10/12/2025. |
+| ~~Monthly IR bracket table in the FIRST document~~ | WRONG (superseded) | The first document mixed old thresholds and the old 38% rate. Superseded by CGI 2026 Art. 73-I below. |
+| Annual IR 2026: 0-40k 0%; 40-60k 10%; 60-80k 20%; 80-100k 30%; 100-180k 34%; >180k 37% | **CONFIRMED** | CGI 2026, Articles 59-I, 73-I, 74 — JO n°7465 bis du 16/12/2025, Dahir n°1-25-67 du 10/12/2025. Deductions (`somme à déduire`) are mathematically derived from bracket continuity (`payroll/seed.py`). |
+| CIMR exercice 2025 actuarial parameters (salaire de référence 32.22 DH, point liquidation 19.33 DH, point en service 13.54 DH, option capital 3.00%) | **CONFIRMED** (dated 2025) | Rapport d'Activité Annuel 2025, CIMR (officiel, audité). Revised ~annually by CIMR board (typically March) — not evergreen. Contribution rate % remains contract-level config. |
+| IR / CNSS reform for 2027+ | OPEN | Reform taking effect in 2027 (decided ~24/10/2026) changes some parameters. Do NOT bleed into the 2026 parameter set; add a separate dated entry effective 2027-01-01 when enacted. |
 | "TVA_Declaration.xsd", "preprod.damancom.ma", "DGI gives no XSD" | UNVERIFIED | Could not confirm any of these. Get the real specs/access from DGI and CNSS. |
 | Golden-test descriptions (item 6) and feature priorities (item 8) | NOT DATA | These are generic lists, not real samples or your friend's real priorities. |
 | Tolerance 1-10 DH; écart accounts 7588/6588 (or 7386/6386) | CHECK | To implement with lettering tolerance; choice between "écart" and "escompte" accounts needs the expert. |
@@ -86,7 +88,10 @@ Still NOT from the expert-comptable (it reads like a generated report, with "$" 
 ## Step 9 (PAIE / payroll)
 | Item | Status | Notes |
 |---|---|---|
-| Seeded 2026 parameter set (`payroll/seed.py`: IR 2026 annual, frais pro 35%/25% cap 35k, CNSS/AF/AMO/TFP, family ded 50 MAD max 6, SMIG, ancienneté, overtime) | CHECK | Seeded from web sources above at status `CHECK` with explicit warning banner in UI; expert must confirm every value against official texts (Q30). Never reuses the old WRONG monthly IR table. |
-| PLF 2027 IR / frais pro reform (60k exemption, 45%) | OPEN / NOT CODED | Engine supports dated parameter sets so 2027 can be added cleanly once the final Loi de Finances 2027 is published. |
+| IR 2026 brackets (Art. 73-I), frais professionnels 35%/25% at 78,000 MAD cap 35,000 MAD (Art. 59-I), family deduction 600 MAD/yr max 6 = 3,600 MAD/yr (Art. 74) | **CONFIRMED** | CGI 2026, Articles 59-I, 73-I, 74 — JO n°7465 bis du 16/12/2025, Dahir n°1-25-67 du 10/12/2025. Seeded in `payroll/seed.py` with continuity derivation of `somme à déduire`. |
+| CNSS Allocations familiales (6.40% / 0%, uncapped), Prestations court terme (1.05% / 0.52%, cap 6,000 MAD), Prestations long terme / retraite (7.93% / 3.96%, cap 6,000 MAD) | **CONFIRMED** | Fiche synthétique CNSS, ACAPS (acaps.ma), référence légale Dahir n°1-59-148 du 31/12/1959 et Dahir n°1-72-184 (1972). Combined capped prestations = 8.98% employer / 4.48% employee. |
+| CNSS AMO (4.11% / 2.26%, uncapped), IPE (0.38% / 0.19%, cap 6,000 MAD), Formation professionnelle / TFP (1.60% / 0%, uncapped) | **CHECK** | Convergent secondary sources (humantal.ma, upsilon-consulting.com, wafir.ma, macalculatriceenligne.com), no primary decree obtained — do not raise above CHECK until a décret/arrêté or an actual payslip confirms it. Keeps the overall seeded `PayrollParameterSet` at status `CHECK`. |
+| CIMR exercice 2025 parameters (`CIMR_2025_PARAMETERS` in `payroll/seed.py`: salaire de référence 32.22 DH Art. 15 RGR, valeur du point à la liquidation 19.33 DH Art. 25 RGR, valeur du point en service 13.54 DH Décision CA mars 2025, revalorisation Option Capital 3.00% Art. 21 RGR) | **CONFIRMED** (exercice 2025) | Rapport d'Activité Annuel 2025, CIMR (officiel, audité). Revised ~annually by CIMR's board (typically March) — do not treat as evergreen. Contribution rate % remains contract-level config on `Employee`. |
+| 2027 reform (decided ~24/10/2026) | OPEN / NOT CODED | Isolated from the 2026 parameter set; engine supports dated parameter sets so a separate 2027-01-01 entry can be added cleanly once enacted. |
 | Payroll accounting mapping (`6171`, `6174`, `4432`, `4441`, `4443`, `4452`, `3431`) | CHECK | Editable per-company `PayrollAccountMapping` table, seeded at status `CHECK` (Q31). |
 | CNSS Damancom BDS & Simpl-IR État 9421 export formats | NOT PROVIDED | `payroll/exporters.py` stubs raise `"format officiel non fourni"` (Q28/Q29). |

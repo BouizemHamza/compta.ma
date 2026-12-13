@@ -5,11 +5,13 @@ CHECK values for human verification, NOT confirmed official law). Every figure i
 from datetime import date
 from decimal import Decimal as D
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
+from core.tests import make_company
 from ledger.errors import LedgerError
 
-from . import engine
+from . import engine, seed, services
+from .models import PayrollParameterSet
 
 # Clearly labelled PLACEHOLDER parameter set for golden unit tests
 PLACEHOLDER_PARAMS = engine.ParameterInput(
@@ -170,3 +172,117 @@ class GoldenPayslipTests(SimpleTestCase):
                 # Verify round trip directly
                 recheck = calc(str(sim["base_salary"]), deps=1)
                 self.assertEqual(recheck.net_to_pay, sim["achieved_net"])
+
+
+class ReferenceData2026Tests(TestCase):
+    """Tests for sourced 2026 IR (CGI 2026), CNSS (ACAPS + CHECK branches), and CIMR 2025 reference data."""
+
+    def setUp(self):
+        self.company = make_company()
+        self.ps = seed.seed_parameter_set(self.company)
+        self.params = services.to_parameter_input(self.ps)
+
+    def test_ir_2026_brackets_and_boundary_continuity(self):
+        expected = [
+            ("40000.00", "0.00", "0.00"),
+            ("60000.00", "10.00", "4000.00"),
+            ("80000.00", "20.00", "10000.00"),
+            ("100000.00", "30.00", "18000.00"),
+            ("180000.00", "34.00", "22000.00"),
+            (None, "37.00", "27400.00"),
+        ]
+        got = [(b["up_to"], b["rate"], b["deduction"]) for b in seed.IR_2026_ANNUAL]
+        self.assertEqual(got, expected)
+        self.assertEqual(seed.REFERENCE_STATUS_2026["ir_brackets"]["status"], PayrollParameterSet.Status.CONFIRMED)
+        self.assertIn("JO n°7465 bis", seed.REFERENCE_STATUS_2026["ir_brackets"]["citation"])
+
+        # Continuity invariant: tax(R) = R * rate - deduction must match on both sides of every boundary
+        brackets = self.params.ir_brackets
+        for prev_b, next_b in zip(brackets, brackets[1:]):
+            bound = prev_b.up_to
+            tax_left = bound * prev_b.rate / D("100") - prev_b.deduction
+            tax_right = bound * next_b.rate / D("100") - next_b.deduction
+            self.assertEqual(tax_left, tax_right, f"Discontinuity at {bound}")
+
+    def test_cnss_branches_statuses_and_totals(self):
+        br = seed.CNSS_2026_BRANCHES
+        # CONFIRMED branches (ACAPS)
+        self.assertEqual((br["allocations_familiales"]["employer_rate"], br["allocations_familiales"]["employee_rate"],
+                          br["allocations_familiales"]["ceiling"], br["allocations_familiales"]["status"]),
+                         (D("6.400"), D("0.000"), None, PayrollParameterSet.Status.CONFIRMED))
+        self.assertEqual((br["prestations_court_terme"]["employer_rate"], br["prestations_court_terme"]["employee_rate"],
+                          br["prestations_court_terme"]["ceiling"], br["prestations_court_terme"]["status"]),
+                         (D("1.050"), D("0.520"), D("6000.00"), PayrollParameterSet.Status.CONFIRMED))
+        self.assertEqual((br["prestations_long_terme"]["employer_rate"], br["prestations_long_terme"]["employee_rate"],
+                          br["prestations_long_terme"]["ceiling"], br["prestations_long_terme"]["status"]),
+                         (D("7.930"), D("3.960"), D("6000.00"), PayrollParameterSet.Status.CONFIRMED))
+        # CHECK branches (convergent secondary sources, no primary decree)
+        for key, pat, sal, cap in (
+            ("amo", D("4.110"), D("2.260"), None),
+            ("ipe", D("0.380"), D("0.190"), D("6000.00")),
+            ("formation_professionnelle", D("1.600"), D("0.000"), None),
+        ):
+            self.assertEqual((br[key]["employer_rate"], br[key]["employee_rate"], br[key]["ceiling"], br[key]["status"]),
+                             (pat, sal, cap, PayrollParameterSet.Status.CHECK))
+
+        # Seeded parameter set reflects confirmed capped total (1.05+7.93=8.98 / 0.52+3.96=4.48) and stays CHECK overall
+        self.assertEqual((self.ps.cnss_employer_rate, self.ps.cnss_employee_rate, self.ps.cnss_ceiling),
+                         (D("8.980"), D("4.480"), D("6000.00")))
+        self.assertEqual((self.ps.af_employer_rate, self.ps.amo_employer_rate, self.ps.amo_employee_rate, self.ps.tfp_employer_rate),
+                         (D("6.400"), D("4.110"), D("2.260"), D("1.600")))
+        self.assertEqual(self.ps.status, PayrollParameterSet.Status.CHECK)
+        self.assertLessEqual(len(seed.SOURCE_NOTE_2026), 400)
+
+    def test_cimr_2025_reference_parameters(self):
+        cimr = seed.CIMR_2025_PARAMETERS
+        self.assertEqual(cimr["exercice"], 2025)
+        self.assertEqual(cimr["status"], PayrollParameterSet.Status.CONFIRMED)
+        self.assertEqual(cimr["salaire_reference"]["value"], D("32.22"))
+        self.assertEqual(cimr["valeur_point_liquidation"]["value"], D("19.33"))
+        self.assertEqual(cimr["valeur_point_service"]["value"], D("13.54"))
+        self.assertEqual(cimr["revalorisation_option_capital"]["value"], D("3.00"))
+
+    def test_frais_pro_78000_threshold_on_seeded_2026_params(self):
+        # CGI 2026 Art. 59-I: <= 78 000 MAD/yr (6 500 MAD/mo) -> 35%; > 78 000 MAD/yr -> 25%; cap 35 000/yr
+        self.assertEqual((self.ps.frais_pro_rate_low, self.ps.frais_pro_threshold_annual,
+                          self.ps.frais_pro_rate_high, self.ps.frais_pro_cap_annual),
+                         (D("35.000"), D("78000.00"), D("25.000"), D("35000.00")))
+        r_at = calc("6500.00", params=self.params)
+        r_above = calc("6500.01", params=self.params)
+        self.assertEqual(r_at.breakdown["fp_rate"], "35.00")
+        self.assertEqual(r_at.frais_pro, D("2129.51"))
+        self.assertEqual(r_above.breakdown["fp_rate"], "25.00")
+        # fp_base = 6500.01 - 268.80 - 146.90 = 6084.31 -> 25% = 1521.08
+        self.assertEqual(r_above.frais_pro, D("1521.08"))
+
+    def test_seeded_2026_gross_10000_mad_per_month(self):
+        # 10 000 MAD/mo: CNSS capped @ 6 000 -> sal 268.80 (CT 31.20 + LT 237.60), pat 538.80 (CT 63.00 + LT 475.80)
+        # Uncapped: AF pat 640.00, AMO sal 226.00 / pat 411.00, TFP pat 160.00
+        # Annual gross 120 000 > 78 000 -> fp 25% of (10000 - 268.80 - 226.00 = 9505.20) = 2376.30 (<= cap 2916.67)
+        # Net taxable = 7128.90 (annual 85546.80 -> 30% - 18000 = 7664.04 / 12 = 638.67)
+        # Net to pay = 8866.53; Employer cost = 10000 + 538.80 + 640 + 411 + 160 = 11749.80
+        r = calc("10000.00", params=self.params)
+        self.assertEqual((r.cnss_base, r.cnss_employee, r.cnss_employer), (D("6000.00"), D("268.80"), D("538.80")))
+        self.assertEqual((r.af_employer, r.amo_employee, r.amo_employer, r.tfp_employer),
+                         (D("640.00"), D("226.00"), D("411.00"), D("160.00")))
+        self.assertEqual((r.frais_pro, r.net_taxable, r.ir_gross, r.ir_net, r.net_to_pay, r.employer_cost),
+                         (D("2376.30"), D("7128.90"), D("638.67"), D("638.67"), D("8866.53"), D("11749.80")))
+        # Art. 74 family deduction: 50 MAD/mo per dependent (600/yr), capped at 6 dependents (300/mo = 3600/yr)
+        r6 = calc("10000.00", deps=6, params=self.params)
+        r7 = calc("10000.00", deps=7, params=self.params)
+        self.assertEqual((r6.family_deduction, r6.ir_net), (D("300.00"), D("338.67")))
+        self.assertEqual((r7.family_deduction, r7.ir_net), (D("300.00"), D("338.67")))
+
+    def test_seeded_2026_gross_50000_mad_per_month(self):
+        # 50 000 MAD/mo: CNSS capped @ 6 000 -> sal 268.80, pat 538.80
+        # Uncapped: AF pat 3200.00, AMO sal 1130.00 / pat 2055.00, TFP pat 800.00
+        # fp_base = 50000 - 268.80 - 1130.00 = 48601.20; 25% = 12150.30 capped at 35000/12 = 2916.67
+        # Net taxable = 45684.53 (annual 548214.36 -> 37% - 27400 = 175439.3132 / 12 = 14619.94)
+        # Net to pay = 50000 - 268.80 - 1130.00 - 14619.94 = 33981.26
+        # Employer cost = 50000 + 538.80 + 3200 + 2055 + 800 = 56593.80
+        r = calc("50000.00", params=self.params)
+        self.assertEqual((r.cnss_base, r.cnss_employee, r.cnss_employer), (D("6000.00"), D("268.80"), D("538.80")))
+        self.assertEqual((r.af_employer, r.amo_employee, r.amo_employer, r.tfp_employer),
+                         (D("3200.00"), D("1130.00"), D("2055.00"), D("800.00")))
+        self.assertEqual((r.frais_pro, r.net_taxable, r.ir_gross, r.ir_net, r.net_to_pay, r.employer_cost),
+                         (D("2916.67"), D("45684.53"), D("14619.94"), D("14619.94"), D("33981.26"), D("56593.80")))

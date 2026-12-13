@@ -331,6 +331,16 @@ cd ..
 
 ---
 
+### Reference-Data Update (2026-12-13) — Primary-Source 2026 Payroll & CIMR Confirmation
+- Updated `payroll/seed.py`, `docs/REFERENCE_DATA_STATUS.md`, and `docs/OPEN_QUESTIONS.md` with primary-source citations and granular confirmation statuses (keeping 2026 isolated from the 2027 reform):
+  - **IR 2026 → `CONFIRMED`** (`CGI 2026, Articles 59-I, 73-I, 74 — JO n°7465 bis du 16/12/2025, Dahir n°1-25-67 du 10/12/2025`): Art. 73-I brackets (with auditable continuity derivation of `somme à déduire`), Art. 74 family deduction (600 MAD/yr per dependent, cap 3,600 MAD/yr / max 6, deducted from tax), Art. 59-I frais professionnels (35% ≤ 78,000 MAD annual gross taxable, 25% above, cap 35,000 MAD/yr).
+  - **CNSS 2026**: Allocations familiales (`6.40% / 0%` uncapped), Prestations court terme (`1.05% / 0.52%` cap 6,000 MAD), and Prestations long terme (`7.93% / 3.96%` cap 6,000 MAD) → **`CONFIRMED`** (`Fiche synthétique CNSS, ACAPS`, Dahirs n°1-59-148 & n°1-72-184; combined capped prestations = `8.98% / 4.48%`). AMO (`4.11% / 2.26%`), IPE (`0.38% / 0.19%` cap 6,000 MAD), and Formation professionnelle / TFP (`1.60% / 0%`) remain **`CHECK`** (convergent secondary sources, no primary decree obtained), so the overall seeded `PayrollParameterSet` remains `CHECK`.
+  - **CIMR exercice 2025 → `CONFIRMED` (dated 2025, board-revised annually)** (`Rapport d'Activité Annuel 2025, CIMR`): salaire de référence `32.22 DH` (Art. 15 RGR), valeur du point à la liquidation `19.33 DH` (Art. 25 RGR), valeur du point en service `13.54 DH` (Décision CA mars 2025), revalorisation Option Capital `3.00%` (Art. 21 RGR). Contribution rates (%) stay contract-level config on `Employee`.
+- Added 6 unit tests in `payroll/tests.py` verifying the seeded 2026 IR continuity, frais-pro 78,000 MAD threshold, CNSS branch totals/statuses, CIMR 2025 constants, and full gross-to-net / employer-cost calculations at `10,000 MAD/month` and `50,000 MAD/month`.
+- Verified on a fresh temporary virtualenv (`pip install -r requirements.txt` -> `python manage.py test --noinput`): **`Ran 305 tests in 765.594s — OK (skipped=10)`**.
+
+---
+
 ## 4. Project Status
 All **10 core steps** and all **7 cross-cutting hardening items** are complete and verified. Remaining items before live Moroccan production launch are strictly official external data/specs requiring expert-comptable sign-off (listed below).
 
@@ -346,6 +356,6 @@ All **10 core steps** and all **7 cross-cutting hardening items** are complete a
 3. **Supply official Moroccan data before production** (tracked in `docs/OPEN_QUESTIONS.md` & `docs/REFERENCE_DATA_STATUS.md`):
    - Official CGNC chart CSVs (Normal & Simplifié)
    - Official financial statement templates (`Bilan`, `CPC`, `ESG`, `TFR`, 18 liasse tables) & Simpl-IS XML spec
-   - Confirmed 2026/2027 payroll parameters (currently marked `CHECK`), CNSS Damancom BDS spec, Simpl-IR État 9421 spec
+   - Remaining `CHECK` payroll items (primary decrees for AMO/IPE/TFP, SMIG, payroll account mapping, 2027 reform), CNSS Damancom BDS spec, Simpl-IR État 9421 spec (2026 IR Art. 59-I/73-I/74, CNSS AF/CT/LT, and CIMR 2025 are now `CONFIRMED`)
    - Official Simpl-TVA XML spec & FEC column layout
    - Production SMTP, external OCR provider (if desired), and ClamAV daemon (if desired)

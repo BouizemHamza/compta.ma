@@ -219,3 +219,21 @@ tr.selected td { background:#fff6d6; }
 .quick-title { font-size:13.5px; font-weight:600; line-height:1.25; }
 .quick-desc { font-size:12px; color:var(--muted); margin-top:2px; }
 .dash-foot { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); margin:0; }
+
+/* ---- desktop (Tauri) setup wizard & connection screens */
+.desktop-wizard { width:640px; max-width:100%; }
+.desktop-wizard-head h1 { margin:0 0 6px; font-size:20px; }
+.desktop-wizard-head p { margin:0 0 16px; }
+.mode-grid { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+.mode-card { display:flex; flex-direction:row; align-items:flex-start; gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:8px; background:#fafbfd; color:var(--ink); cursor:pointer; transition:border-color .15s, background .15s; }
+.mode-card:hover { border-color:#9db4d4; background:#f4f8fe; }
+.mode-card.selected { border-color:var(--brand); background:#eef4fc; box-shadow:inset 0 0 0 1px rgba(31,78,140,.15); }
+.mode-card input[type="radio"] { width:16px; height:16px; margin-top:3px; accent-color:var(--brand); flex-shrink:0; }
+.mode-card-body { flex:1; min-width:0; }
+.mode-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:14px; }
+.desktop-url-box { margin:12px 0; padding:12px 14px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; }
+.desktop-standalone-note { margin:12px 0; padding:12px 14px; border:1px solid #d1e7dd; border-radius:8px; background:#f3faf6; font-size:13px; }
+.desktop-status-card { width:540px; max-width:100%; }
+.desktop-status-card h1 { margin:0 0 8px; font-size:20px; }
+.desktop-error-log { background:#fef3f2; color:var(--bad); border:1px solid #fda29b; border-radius:6px; padding:10px 12px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:240px; overflow:auto; margin:10px 0; }
+.desktop-login-foot { margin-top:8px; padding-top:10px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:4px; align-items:flex-start; }

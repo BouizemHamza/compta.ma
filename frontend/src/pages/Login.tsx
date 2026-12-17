@@ -1,8 +1,10 @@
 import { FormEvent, useState } from "react";
 import { useApp } from "../AppContext";
+import { useDesktop } from "../components/DesktopGate";
 
 export default function Login() {
   const { login, verify2fa, t } = useApp();
+  const { desktopMode, activeUrl, openSettings } = useDesktop();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [step2fa, setStep2fa] = useState(false);
@@ -81,6 +83,14 @@ export default function Login() {
         <label>{t("Mot de passe")}<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <div className="error" role="alert">{error}</div>}
         <button className="primary" disabled={busy}>{busy ? t("Connexion…") : t("Se connecter")}</button>
+        {desktopMode && (
+          <div className="desktop-login-foot">
+            <span className="muted small">Serveur : <code>{activeUrl}</code></span>
+            <button type="button" className="link small" onClick={openSettings} data-testid="login-change-connection">
+              Modifier les paramètres de connexion
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

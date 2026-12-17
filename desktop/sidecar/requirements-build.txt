@@ -1,0 +1,2 @@
+# Build-only dependency for packaging the standalone Django sidecar (not needed by server deployments)
+pyinstaller>=6.10

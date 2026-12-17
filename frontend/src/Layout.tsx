@@ -1,9 +1,11 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useApp } from "./AppContext";
+import { useDesktop } from "./components/DesktopGate";
 import { NAV } from "./nav";
 
 export default function Layout() {
   const { user, companies, company, fiscalYears, fiscalYear, setCompanyId, setFiscalYearId, logout, t } = useApp();
+  const { desktopMode } = useDesktop();
   return (
     <div className="shell">
       <a href="#main-content" className="skip-link" data-testid="skip-link">
@@ -19,6 +21,11 @@ export default function Layout() {
                 {t(i.label)}{i.soon && <span className="soon">{t("bientôt")}</span>}
               </NavLink>
             ))}
+            {desktopMode && s.title === "Paramètres" && (
+              <NavLink to="/parametres/connexion" className={({ isActive }) => "nav-item" + (isActive ? " active" : "")} data-testid="nav-desktop-conn">
+                Connexion serveur
+              </NavLink>
+            )}
           </nav>
         ))}
       </aside>

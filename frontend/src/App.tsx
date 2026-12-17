@@ -42,13 +42,16 @@ import IneoParametres from "./pages/IneoParametres";
 import Utilisateurs from "./pages/Utilisateurs";
 import Securite from "./pages/Securite";
 import Sauvegarde from "./pages/Sauvegarde";
+import DesktopSetup from "./pages/DesktopSetup";
 import AcceptInvite from "./pages/AcceptInvite";
 import ComingSoon from "./pages/ComingSoon";
+import { useDesktop } from "./components/DesktopGate";
 import { isPortalOnly } from "./lib/ineo";
 import { NAV } from "./nav";
 
 export default function App() {
   const { user, ready, company } = useApp();
+  const { config, applyConfig } = useDesktop();
   if (!ready) return <div className="center muted">Chargement…</div>;
   if (!user) {
     return (
@@ -103,6 +106,7 @@ export default function App() {
         <Route path="parametres/utilisateurs" element={<Utilisateurs />} />
         <Route path="parametres/securite" element={<Securite />} />
         <Route path="parametres/sauvegarde" element={<Sauvegarde />} />
+        <Route path="parametres/connexion" element={<DesktopSetup initialConfig={config} onConfigured={applyConfig} />} />
         {soon.map((i) => <Route key={i.to} path={i.to.slice(1)} element={<ComingSoon item={i} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

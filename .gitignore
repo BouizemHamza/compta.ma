@@ -7,3 +7,8 @@ media/
 backups/
 .venv/
 frontend/node_modules/
+desktop/node_modules/
+desktop/src-tauri/target/
+desktop/src-tauri/binaries/compta-backend-*
+desktop/sidecar/build/
+desktop/sidecar/dist/

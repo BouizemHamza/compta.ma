@@ -1,0 +1,57 @@
+name: Desktop release (Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install backend + sidecar build deps
+        run: |
+          pip install -r requirements.txt
+          pip install -r desktop/sidecar/requirements-build.txt
+
+      - name: Build the standalone Django sidecar (.exe)
+        run: python desktop/sidecar/build_sidecar.py
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install frontend deps and build React SPA
+        run: |
+          npm ci --prefix frontend
+          npm run build --prefix frontend
+
+      - name: Install desktop (Tauri CLI) deps
+        run: npm ci --prefix desktop
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build & release the Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: "Compta.ma ${{ github.ref_name }}"
+          releaseBody: "Voir CHANGELOG. Installeur Windows (.exe) signé, avec mise à jour automatique."
+          releaseDraft: true
+          prerelease: false

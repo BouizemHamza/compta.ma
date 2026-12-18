@@ -7,6 +7,7 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
@@ -68,7 +69,7 @@ class Command(BaseCommand):
         if not qs.exists():
             try:
                 qs = Company.objects.filter(pk=ref)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, ValidationError):
                 qs = Company.objects.none()
         if not qs.exists():
             qs = Company.objects.filter(name=ref)

@@ -97,6 +97,25 @@ class LicensingTests(TestCase):
         exp = crypto.verify_license_token(token, public_key_b64=self.pub_b64, now=future)
         self.assertEqual(exp["status"], "expired")
 
+    def test_issue_license_lookup_by_exact_company_name(self):
+        """Regression test: --company accepts exact company name (non-ICE, non-UUID) without ValidationError."""
+        buf = io.StringIO()
+        with mock.patch.dict(os.environ, {"LICENSING_PRIVATE_KEY_PATH": str(self.priv_path)}):
+            call_command(
+                "issue_license",
+                "--company", self.company.name,
+                "--plan", "placeholder_pro",
+                "--modules", "core,tva,statements,payroll,ineo",
+                "--max-users", "10",
+                "--days", "35",
+                stdout=buf,
+            )
+
+        token = json.loads(buf.getvalue())
+        self.assertEqual(token["payload"]["company_name"], self.company.name)
+        res = crypto.verify_license_token(token, public_key_b64=self.pub_b64)
+        self.assertEqual(res["status"], "valid")
+
     def test_admin_issue_endpoint_permissions(self):
         c = Client()
         # Anonymous -> 403

@@ -237,3 +237,5 @@ tr.selected td { background:#fff6d6; }
 .desktop-status-card h1 { margin:0 0 8px; font-size:20px; }
 .desktop-error-log { background:#fef3f2; color:var(--bad); border:1px solid #fda29b; border-radius:6px; padding:10px 12px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:240px; overflow:auto; margin:10px 0; }
 .desktop-login-foot { margin-top:8px; padding-top:10px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+.license-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 20px; background:#fef3c7; border-bottom:1px solid #f59e0b; color:#78350f; font-size:13px; }
+.lic-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }

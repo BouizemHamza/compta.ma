@@ -15,6 +15,7 @@ from . import bank_views as b
 from . import lettering_views as lt
 from . import master_views as m
 from . import report_views as r
+from licensing import views as lic
 from . import views as v
 
 urlpatterns = [
@@ -28,6 +29,9 @@ urlpatterns = [
     path("auth/2fa/setup/", sec.totp_setup),
     path("auth/2fa/confirm/", sec.totp_confirm),
     path("auth/2fa/disable/", sec.totp_disable),
+    path("licensing/issue/", lic.issue_license_view),
+    path("licensing/renew/", lic.renew_license_view),
+    path("licensing/status/<uuid:license_id>/", lic.license_status_view),
     path("companies/", v.companies),
     path("cabinet/dashboard/", cab.cabinet_dashboard),
     path("companies/<uuid:company_id>/fiscal-years/", v.fiscal_years),

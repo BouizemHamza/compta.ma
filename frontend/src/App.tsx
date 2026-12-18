@@ -43,6 +43,7 @@ import Utilisateurs from "./pages/Utilisateurs";
 import Securite from "./pages/Securite";
 import Sauvegarde from "./pages/Sauvegarde";
 import DesktopSetup from "./pages/DesktopSetup";
+import LicenseSettings from "./pages/LicenseSettings";
 import AcceptInvite from "./pages/AcceptInvite";
 import ComingSoon from "./pages/ComingSoon";
 import { useDesktop } from "./components/DesktopGate";
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="parametres/securite" element={<Securite />} />
         <Route path="parametres/sauvegarde" element={<Sauvegarde />} />
         <Route path="parametres/connexion" element={<DesktopSetup initialConfig={config} onConfigured={applyConfig} />} />
+        <Route path="parametres/licence" element={<LicenseSettings />} />
         {soon.map((i) => <Route key={i.to} path={i.to.slice(1)} element={<ComingSoon item={i} />} />)}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

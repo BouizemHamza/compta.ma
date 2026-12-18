@@ -19,6 +19,7 @@ PROJECT_APPS = [
     "statements",
     "payroll",
     "ineo",
+    "licensing",
     "api",
 ]
 

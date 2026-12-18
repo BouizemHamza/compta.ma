@@ -18,10 +18,33 @@ export class ApiError extends Error {
  */
 let apiBase = "";
 let cachedCsrfToken = "";
+let licenseReadOnly = false;
 
 export function setApiBase(baseUrl: string) {
   apiBase = baseUrl.trim().replace(/\/+$/, "");
   cachedCsrfToken = "";
+}
+
+export function setLicenseReadOnly(readOnly: boolean) {
+  licenseReadOnly = readOnly;
+}
+
+export function isLicenseReadOnly(): boolean {
+  return licenseReadOnly;
+}
+
+function assertWriteAllowed(path: string, method: string) {
+  if (
+    licenseReadOnly &&
+    method !== "GET" &&
+    !path.startsWith("/auth/") &&
+    !path.startsWith("/licensing/")
+  ) {
+    throw new ApiError(
+      "Licence expirée ou absente — mode lecture seule. Veuillez activer ou renouveler votre licence.",
+      402,
+    );
+  }
 }
 
 export function getApiBase(): string {
@@ -108,6 +131,7 @@ async function desktopRequest(opts: {
 
 export async function api<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = opts.method ?? "GET";
+  assertWriteAllowed(path, method);
   const headers: Record<string, string> = { Accept: "application/json" };
   if (method !== "GET") {
     headers["Content-Type"] = "application/json";
@@ -166,6 +190,7 @@ async function toMultipartParts(files: { field: string; file: File }[], fields: 
 }
 
 export async function uploadFile<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
+  assertWriteAllowed(path, "POST");
   const url = apiUrl(path);
   if (isTauri() && apiBase) {
     const parts = await toMultipartParts([{ field: "file", file }], fields);
@@ -204,6 +229,7 @@ export async function uploadFile<T>(path: string, file: File, fields: Record<str
 }
 
 export async function uploadFiles<T>(path: string, files: File[], fields: Record<string, string> = {}): Promise<T> {
+  assertWriteAllowed(path, "POST");
   const url = apiUrl(path);
   if (isTauri() && apiBase) {
     const parts = await toMultipartParts(files.map((file) => ({ field: "files", file })), fields);

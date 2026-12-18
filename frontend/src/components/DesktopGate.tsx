@@ -1,12 +1,14 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { setApiBase } from "../api";
+import { setApiBase, setLicenseReadOnly } from "../api";
 import {
   checkServerHealth,
+  getLicenseStatus,
   isTauri,
   loadDesktopConfig,
   startStandaloneSidecar,
   stopStandaloneSidecar,
   type DesktopConfig,
+  type LicenseStatus,
 } from "../lib/desktop";
 import DesktopSetup from "../pages/DesktopSetup";
 
@@ -14,6 +16,9 @@ interface DesktopCtx {
   desktopMode: boolean;
   config: DesktopConfig | null;
   activeUrl: string;
+  licenseStatus: LicenseStatus | null;
+  licenseReadOnly: boolean;
+  refreshLicense: () => Promise<void>;
   openSettings: () => void;
   applyConfig: (cfg: DesktopConfig) => Promise<void>;
 }
@@ -22,6 +27,9 @@ const C = createContext<DesktopCtx>({
   desktopMode: false,
   config: null,
   activeUrl: "",
+  licenseStatus: null,
+  licenseReadOnly: false,
+  refreshLicense: async () => {},
   openSettings: () => {},
   applyConfig: async () => {},
 });
@@ -49,7 +57,29 @@ export default function DesktopGate({ children }: { children: ReactNode }) {
   );
   const [config, setConfig] = useState<DesktopConfig | null>(null);
   const [activeUrl, setActiveUrl] = useState("");
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
   const [sessionEpoch, setSessionEpoch] = useState(0);
+
+  const refreshLicenseForMode = useCallback(async (mode: DesktopConfig["mode"] | null) => {
+    if (!desktop || !mode || mode === "cloud") {
+      // Cloud mode enforces licensing server-side (Part C); skip desktop token UI/gating.
+      setLicenseStatus(null);
+      setLicenseReadOnly(false);
+      return;
+    }
+    try {
+      const st = await getLicenseStatus();
+      setLicenseStatus(st);
+      setLicenseReadOnly(st.status !== "valid");
+    } catch {
+      setLicenseStatus({ status: "missing" });
+      setLicenseReadOnly(true);
+    }
+  }, [desktop]);
+
+  const refreshLicense = useCallback(async () => {
+    await refreshLicenseForMode(config?.mode ?? null);
+  }, [config?.mode, refreshLicenseForMode]);
 
   const connectWith = useCallback(async (cfg: DesktopConfig) => {
     setConfig(cfg);
@@ -59,6 +89,7 @@ export default function DesktopGate({ children }: { children: ReactNode }) {
         const res = await startStandaloneSidecar();
         setApiBase(res.url);
         setActiveUrl(res.url);
+        await refreshLicenseForMode("standalone");
         setSessionEpoch((n) => n + 1);
         setState({ kind: "ready" });
       } catch (err) {
@@ -90,6 +121,7 @@ export default function DesktopGate({ children }: { children: ReactNode }) {
       }
       setApiBase(target);
       setActiveUrl(target);
+      await refreshLicenseForMode(cfg.mode);
       setSessionEpoch((n) => n + 1);
       setState({ kind: "ready" });
     } catch (err) {
@@ -101,7 +133,7 @@ export default function DesktopGate({ children }: { children: ReactNode }) {
         error: (err as Error).message || String(err),
       });
     }
-  }, []);
+  }, [refreshLicenseForMode]);
 
   const bootstrap = useCallback(async () => {
     if (!desktop) return;
@@ -199,8 +231,11 @@ export default function DesktopGate({ children }: { children: ReactNode }) {
     );
   }
 
+  const licenseReadOnly =
+    config?.mode !== "cloud" && licenseStatus !== null && licenseStatus.status !== "valid";
+
   return (
-    <C.Provider value={{ desktopMode: true, config, activeUrl, openSettings, applyConfig: connectWith }}>
+    <C.Provider value={{ desktopMode: true, config, activeUrl, licenseStatus, licenseReadOnly, refreshLicense, openSettings, applyConfig: connectWith }}>
       <div key={sessionEpoch}>{children}</div>
     </C.Provider>
   );

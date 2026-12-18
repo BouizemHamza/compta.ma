@@ -1,11 +1,12 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { useApp } from "./AppContext";
 import { useDesktop } from "./components/DesktopGate";
 import { NAV } from "./nav";
 
 export default function Layout() {
   const { user, companies, company, fiscalYears, fiscalYear, setCompanyId, setFiscalYearId, logout, t } = useApp();
-  const { desktopMode } = useDesktop();
+  const { desktopMode, config, licenseStatus, licenseReadOnly } = useDesktop();
+  const showDesktopLicenseUi = desktopMode && config?.mode !== "cloud";
   return (
     <div className="shell">
       <a href="#main-content" className="skip-link" data-testid="skip-link">
@@ -22,9 +23,16 @@ export default function Layout() {
               </NavLink>
             ))}
             {desktopMode && s.title === "Paramètres" && (
-              <NavLink to="/parametres/connexion" className={({ isActive }) => "nav-item" + (isActive ? " active" : "")} data-testid="nav-desktop-conn">
-                Connexion serveur
-              </NavLink>
+              <>
+                <NavLink to="/parametres/connexion" className={({ isActive }) => "nav-item" + (isActive ? " active" : "")} data-testid="nav-desktop-conn">
+                  Connexion serveur
+                </NavLink>
+                {showDesktopLicenseUi && (
+                  <NavLink to="/parametres/licence" className={({ isActive }) => "nav-item" + (isActive ? " active" : "")} data-testid="nav-desktop-license">
+                    Licence
+                  </NavLink>
+                )}
+              </>
             )}
           </nav>
         ))}
@@ -49,6 +57,21 @@ export default function Layout() {
           <span className="muted">{user?.email}</span>
           <button type="button" onClick={() => logout()}>{t("Déconnexion")}</button>
         </header>
+        {showDesktopLicenseUi && licenseReadOnly && (
+          <div className="license-banner" role="alert" data-testid="license-expired-banner">
+            <span>
+              <strong>
+                {licenseStatus?.status === "expired"
+                  ? "Licence expirée — veuillez la renouveler."
+                  : licenseStatus?.status === "invalid_signature"
+                    ? "Jeton de licence invalide — veuillez réactiver votre licence."
+                    : "Aucune licence active — veuillez activer votre licence."}
+              </strong>{" "}
+              Mode lecture seule actif : vos données restent consultables mais les modifications sont bloquées.
+            </span>
+            <Link to="/parametres/licence" className="btn">Activer / renouveler</Link>
+          </div>
+        )}
         <main id="main-content" className="content" tabIndex={-1}>
           {company ? <Outlet /> : <p className="muted">Aucune société accessible. Demandez à un administrateur de vous donner accès.</p>}
         </main>

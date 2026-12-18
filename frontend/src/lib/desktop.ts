@@ -30,6 +30,30 @@ export interface DesktopPathsInfo {
   dbPath: string;
 }
 
+export type LicenseStatus =
+  | {
+      status: "valid";
+      until: string;
+      daysRemaining: number;
+      plan: string;
+      modules: string[];
+      companyName: string;
+      licenseId: string;
+      maxUsers: number;
+    }
+  | { status: "missing" }
+  | { status: "expired"; until: string; plan: string; companyName: string }
+  | { status: "invalid_signature"; reason: string };
+
+export const WRITE_PERMISSIONS = new Set([
+  "write",
+  "validate",
+  "close_period",
+  "manage_master_data",
+  "upload",
+  "manage_users",
+]);
+
 export interface TauriHttpPart {
   name: string;
   filename?: string;
@@ -131,4 +155,12 @@ export async function stopStandaloneSidecar(): Promise<void> {
 
 export async function getDesktopPaths(): Promise<DesktopPathsInfo> {
   return tauriInvoke<DesktopPathsInfo>("get_desktop_paths");
+}
+
+export async function getLicenseStatus(): Promise<LicenseStatus> {
+  return tauriInvoke<LicenseStatus>("get_license_status");
+}
+
+export async function activateLicense(tokenText: string): Promise<LicenseStatus> {
+  return tauriInvoke<LicenseStatus>("activate_license", { tokenText });
 }

@@ -99,7 +99,8 @@ export default function DesktopSetup({ initialConfig, isFirstRun = false, onConf
     setStatusMsg(mode === "standalone" ? "Enregistrement et démarrage du serveur local…" : "Enregistrement de la configuration…");
     try {
       await saveDesktopConfig(nextConfig);
-      // TODO: licensing — integrate license key activation / seat validation here once the connection wizard completes.
+      // Local Ed25519 license verification runs in DesktopGate for Standalone/LAN (skipped in Cloud).
+      // Users can activate/renew at any time via Paramètres > Licence (/parametres/licence).
       await onConfigured(nextConfig);
     } catch (err) {
       setError((err as Error).message || "Erreur lors de l'enregistrement de la configuration.");

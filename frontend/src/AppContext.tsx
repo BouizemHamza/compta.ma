@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { api, setUnauthorizedHandler } from "./api";
+import { useDesktop } from "./components/DesktopGate";
+import { WRITE_PERMISSIONS } from "./lib/desktop";
 import { applyDocumentLang, Dir, dirFor, Lang, translate } from "./lib/i18n";
 import type { Company, FiscalYear, User } from "./types";
 
@@ -36,6 +38,7 @@ const store = {
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { licenseReadOnly } = useDesktop();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -79,7 +82,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     user, ready, companies, company, fiscalYears, fiscalYear,
     lang, dir: dirFor(lang), setLang, t: (s) => translate(lang, s),
-    can: (p) => !!company && company.permissions.includes(p),
+    can: (p) => {
+      if (!company || !company.permissions.includes(p)) return false;
+      if (licenseReadOnly && WRITE_PERMISSIONS.has(p)) return false;
+      return true;
+    },
     setCompanyId: (id) => { setCid(id); store.set("companyId", id); },
     setFiscalYearId: (id) => { setFid(id); store.set("fiscalYearId", id); },
     login: async (email, password) => {
@@ -94,7 +101,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => { await api("/auth/logout/", { method: "POST" }); setUser(null); setCompanies([]); },
     refreshYears: () => loadYears(companyId, canRead),
-  }), [user, ready, companies, company, fiscalYears, fiscalYear, lang, setLang, companyId, canRead, loadYears]);
+  }), [user, ready, companies, company, fiscalYears, fiscalYear, lang, setLang, companyId, canRead, loadYears, licenseReadOnly]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

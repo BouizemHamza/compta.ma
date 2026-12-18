@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiUrl, getApiBase, setApiBase } from "../api";
+import { api, apiUrl, getApiBase, setApiBase, setLicenseReadOnly } from "../api";
 import {
   isTauri,
   loadDesktopConfig,
@@ -10,6 +10,7 @@ import {
 
 afterEach(() => {
   setApiBase("");
+  setLicenseReadOnly(false);
   delete (globalThis as { window?: unknown }).window;
 });
 
@@ -77,5 +78,19 @@ describe("Tauri detection and config persistence round-trip (all 3 modes)", () =
       await saveDesktopConfig(cfg);
       expect(await loadDesktopConfig()).toEqual(cfg);
     }
+  });
+});
+
+describe("license read-only write gating", () => {
+  it("blocks POST/PUT/DELETE mutations when licenseReadOnly is true, while allowing auth", async () => {
+    setLicenseReadOnly(true);
+    await expect(api("/companies/123/entries/", { method: "POST", body: {} })).rejects.toMatchObject({
+      status: 402,
+    });
+    await expect(api("/companies/123/entries/456/", { method: "DELETE" })).rejects.toMatchObject({
+      status: 402,
+    });
+    // Auth endpoints remain allowed (e.g. logout/login) — fails with network error (0), NOT 402
+    await expect(api("/auth/logout/", { method: "POST" })).rejects.toMatchObject({ status: 0 });
   });
 });

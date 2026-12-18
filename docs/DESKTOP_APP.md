@@ -102,38 +102,36 @@ This launches the Vite dev server (`http://localhost:5173`) and opens the Tauri 
 
 ---
 
-## 4. Auto-Updater & Real Code-Signing Setup
+## 4. Auto-Updater & Signed Releases
 
-`tauri-plugin-updater` is wired into `desktop/src-tauri/src/lib.rs` and `desktop/src-tauri/tauri.conf.json` with a placeholder manifest endpoint:
+`tauri-plugin-updater` is configured in `desktop/src-tauri/tauri.conf.json` with `bundle.createUpdaterArtifacts: true`, the embedded minisign public key (`plugins.updater.pubkey`), and the static GitHub Releases manifest endpoint:
 
 ```json
 "plugins": {
   "updater": {
     "endpoints": [
-      "https://updates.compta.ma/{{target}}/{{arch}}/{{current_version}}"
+      "https://github.com/BouizemHamza/compta.ma/releases/latest/download/latest.json"
     ],
-    "pubkey": ""
+    "pubkey": "<embedded minisign public key>"
   }
 }
 ```
 
-**Before cutting the first real commercial release**, generate a real Ed25519 signing keypair and enable signed update artifacts:
+### Cutting a signed release (GitHub Actions)
+The release workflow (`.github/workflows/desktop-release.yml`) automatically builds, signs, and publishes the Windows installer along with `latest.json` on GitHub Releases whenever a version tag is pushed:
 
-1. **Generate the keypair** (keep the private key secret — NEVER commit it to Git):
-   ```powershell
-   cd desktop
-   npx tauri signer generate -w $HOME\.tauri\compta-ma.key
-   ```
-2. **Paste the public key** (from `$HOME\.tauri\compta-ma.key.pub`) into `desktop/src-tauri/tauri.conf.json` under `plugins.updater.pubkey`.
-3. **Update `plugins.updater.endpoints`** to your real release manifest URL (serving Tauri's `latest.json` format over HTTPS).
-4. **Enable updater artifacts** in `desktop/src-tauri/tauri.conf.json`: set `"bundle.createUpdaterArtifacts": true`.
-5. **Sign release builds** by supplying the private key in CI/release environment variables:
-   ```powershell
-   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw $HOME\.tauri\compta-ma.key
-   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "<your-key-password>"
-   npm run build
-   ```
-6. *(Optional for Windows SmartScreen)*: Configure a Windows EV/Authenticode code-signing certificate (`bundle.windows.certificateThumbprint` or Azure Trusted Signing) so Windows does not display an "Unknown publisher" prompt.
+```powershell
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+- **Secrets management**: The signing private key and its password live **only** in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`) — **never** commit any private key or secret material to the repository.
+- **Key rotation** (if ever needed): generate a new keypair with `npx tauri signer generate -w $HOME\.tauri\compta-ma.key`, update `plugins.updater.pubkey` in `desktop/src-tauri/tauri.conf.json`, and update the two GitHub Actions secrets.
+- **Local unsigned builds without the signing key**: Because `createUpdaterArtifacts` is `true` and `pubkey` is set, Tauri expects `TAURI_SIGNING_PRIVATE_KEY` at the end of `npx tauri build`. To build an unsigned installer locally without the private key, run:
+  ```powershell
+  npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+  ```
+- *(Optional for Windows SmartScreen)*: Configure a Windows EV/Authenticode code-signing certificate (`bundle.windows.certificateThumbprint` or Azure Trusted Signing) so Windows does not display an "Unknown publisher" prompt.
 
 ---
 
@@ -167,6 +165,5 @@ Verifies: dynamic local port binding on `127.0.0.1`, fresh SQLite creation + aut
 
 - **Licensing & activation**: Not implemented in this phase. A `// TODO: licensing` marker is placed in `frontend/src/pages/DesktopSetup.tsx` right where the connection wizard finishes as the natural integration point.
 - **Final branding / app icon**: `desktop/src-tauri/icons/` contains clearly flagged **PLACEHOLDER** icons (`README_PLACEHOLDER.txt`) and `ma.comptapro.desktop` is a placeholder bundle identifier; replace both before commercial release.
-- **Real auto-updater server & signing keys**: Endpoint (`updates.compta.ma`) and `pubkey` are placeholders; see Section 4.
 - **macOS & Linux packaging / notarization**: Cross-platform scaffolding is in place (`tauri.conf.json`, `build_sidecar.py`), but only the Windows target has been built and verified in this phase.
 - **Initial standalone admin onboarding UI**: On a brand-new empty standalone SQLite DB, `manage.py migrate` runs automatically; creating the first local superuser/cabinet in standalone mode (e.g. an initial admin setup screen or CLI helper) will be added in a subsequent task.

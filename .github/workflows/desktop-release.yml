@@ -8,7 +8,8 @@ on:
 
 jobs:
   build-and-release:
-  permissions: contents: write 
+  permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - name: Checkout

@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-and-release:
-  permissions:
+    permissions:
       contents: write
     runs-on: windows-latest
     steps:

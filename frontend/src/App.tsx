@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { useApp } from "./AppContext";
 import Layout from "./Layout";
 import Login from "./pages/Login";
+import AdminSetup from "./pages/AdminSetup";
 import Home from "./pages/Home";
 import CabinetDashboard from "./pages/CabinetDashboard";
 import Saisie from "./pages/Saisie";
@@ -51,14 +52,14 @@ import { isPortalOnly } from "./lib/ineo";
 import { NAV } from "./nav";
 
 export default function App() {
-  const { user, ready, company } = useApp();
+  const { user, ready, needsSetup, company } = useApp();
   const { config, applyConfig } = useDesktop();
   if (!ready) return <div className="center muted">Chargement…</div>;
   if (!user) {
     return (
       <Routes>
         <Route path="/accepter-invitation" element={<AcceptInvite />} />
-        <Route path="*" element={<Login />} />
+        <Route path="*" element={needsSetup ? <AdminSetup /> : <Login />} />
       </Routes>
     );
   }

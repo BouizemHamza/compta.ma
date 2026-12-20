@@ -20,6 +20,7 @@ from . import views as v
 
 urlpatterns = [
     path("auth/session/", v.session),
+    path("auth/setup/", v.setup_admin_view),
     path("auth/login/", v.login_view),
     path("auth/login/verify-2fa/", v.login_verify_2fa),
     path("auth/logout/", v.logout_view),

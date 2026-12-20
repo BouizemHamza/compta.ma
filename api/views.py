@@ -1,9 +1,14 @@
 from datetime import date
 from decimal import Decimal
+import io
 import time
 
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.password_validation import validate_password
+from django.core.management import call_command
 from django.core.paginator import Paginator
+from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, Sum
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
@@ -12,7 +17,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ValidationError
 
 from core import audit, security as sec
-from core.models import User, companies_for, permissions_for
+from core.models import Cabinet, CabinetMembership, Company, CompanyMembership, Role, User, companies_for, permissions_for
 from ledger import services
 from ledger.errors import LedgerError
 from ledger.models import (Account, AnalyticSplit, Entry, EntryLine, FiscalYear, Journal, TaxCode, ThirdParty, ZERO)
@@ -44,11 +49,92 @@ def session(request):
     if u.is_authenticated and not u.is_active:
         logout(request)
         u = request.user
-    res = {"authenticated": u.is_authenticated, "user": user_json(u) if u.is_authenticated else None,
-           "csrf": get_token(request)}
+    res = {
+        "authenticated": u.is_authenticated,
+        "user": user_json(u) if u.is_authenticated else None,
+        "needs_setup": not User.objects.exists(),
+        "csrf": get_token(request),
+    }
     if getattr(request, "_session_expired", False):
         res["session_expired"] = True
     return res
+
+
+@api(("POST",), login=False)
+def setup_admin_view(request):
+    """One-time first-run setup: create the initial Company + SUPER_ADMIN account.
+
+    Only reachable while the database has zero users; permanently returns 403
+    as soon as any user exists.
+    """
+    data = body(request)
+    company_name = str(data.get("company_name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
+    full_name = str(data.get("full_name", "")).strip()
+
+    if not company_name:
+        raise ApiError("La raison sociale de la société est obligatoire.")
+    if not email:
+        raise ApiError("L'adresse email administrateur est obligatoire.")
+    try:
+        validate_email(email)
+    except ValidationError:
+        raise ApiError("Adresse email invalide.")
+    if not password:
+        raise ApiError("Le mot de passe est obligatoire.")
+
+    with transaction.atomic():
+        if User.objects.exists():
+            raise ApiError("La configuration initiale a déjà été effectuée.", status=403)
+
+        user_preview = User(email=email, full_name=full_name or email.split("@")[0])
+        try:
+            validate_password(password, user=user_preview)
+        except ValidationError as exc:
+            raise ApiError(" ".join(exc.messages))
+
+        cabinet = Cabinet.objects.create(name=company_name, contact_email=email)
+        company = Company.objects.create(
+            cabinet=cabinet,
+            name=company_name,
+            legal_form=Company.LegalForm.SARL,
+            ice="000000000000001",
+            identifiant_fiscal="00000000",
+            registre_commerce="À compléter",
+            address="À compléter",
+            city="Casablanca",
+        )
+        user = User.objects.create_superuser(
+            email=email,
+            password=password,
+            full_name=full_name or email.split("@")[0],
+        )
+        CabinetMembership.objects.create(user=user, cabinet=cabinet, role=Role.SUPER_ADMIN)
+        CompanyMembership.objects.create(user=user, company=company, role=Role.SUPER_ADMIN)
+
+        call_command("init_company_ledger", company.ice, stdout=io.StringIO())
+        today = date.today()
+        FiscalYear.objects.create(
+            company=company,
+            start_date=date(today.year, 1, 1),
+            end_date=date(today.year, 12, 31),
+        )
+        audit.log(
+            "INITIAL_SETUP",
+            user,
+            company=company,
+            after={"email": user.email, "company": company.name},
+        )
+
+    return JsonResponse(
+        {
+            "created": True,
+            "email": user.email,
+            "company": {"id": str(company.id), "name": company.name},
+        },
+        status=201,
+    )
 
 
 def _throttled_response(retry_after: int) -> JsonResponse:

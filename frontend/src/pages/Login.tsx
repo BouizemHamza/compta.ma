@@ -3,9 +3,9 @@ import { useApp } from "../AppContext";
 import { useDesktop } from "../components/DesktopGate";
 
 export default function Login() {
-  const { login, verify2fa, t } = useApp();
+  const { login, verify2fa, setupEmail, t } = useApp();
   const { desktopMode, activeUrl, openSettings } = useDesktop();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(setupEmail);
   const [password, setPassword] = useState("");
   const [step2fa, setStep2fa] = useState(false);
   const [code, setCode] = useState("");
@@ -79,6 +79,11 @@ export default function Login() {
       <form className="card login" onSubmit={submit}>
         <h1>Compta MA</h1>
         <p className="muted">{t("Comptabilité · TVA · États financiers · Paie · INEO")}</p>
+        {setupEmail && (
+          <div className="ok" role="status">
+            Compte administrateur créé. Connectez-vous pour commencer.
+          </div>
+        )}
         <label>{t("Email")}<input type="email" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label>{t("Mot de passe")}<input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <div className="error" role="alert">{error}</div>}

@@ -8,6 +8,9 @@ import type { Company, FiscalYear, User } from "./types";
 interface Ctx {
   user: User | null;
   ready: boolean;
+  needsSetup: boolean;
+  setupEmail: string;
+  completeSetup: (email: string) => void;
   companies: Company[];
   company: Company | null;
   fiscalYears: FiscalYear[];
@@ -41,6 +44,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { licenseReadOnly } = useDesktop();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+  const [setupEmail, setSetupEmail] = useState("");
   const [companies, setCompanies] = useState<Company[]>([]);
   const [companyId, setCid] = useState<string | null>(store.get("companyId"));
   const [fiscalYears, setYears] = useState<FiscalYear[]>([]);
@@ -53,8 +58,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { setUnauthorizedHandler(() => { setUser(null); setCompanies([]); }); }, []);
 
   useEffect(() => {
-    api<{ authenticated: boolean; user: User | null }>("/auth/session/")
-      .then((s) => setUser(s.authenticated ? s.user : null))
+    api<{ authenticated: boolean; user: User | null; needs_setup?: boolean }>("/auth/session/")
+      .then((s) => {
+        setUser(s.authenticated ? s.user : null);
+        setNeedsSetup(Boolean(s.needs_setup));
+      })
       .catch(() => setUser(null))
       .finally(() => setReady(true));
   }, []);
@@ -79,8 +87,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const fiscalYear = fiscalYears.find((y) => y.id === fyId) ?? null;
 
+  const completeSetup = useCallback((email: string) => {
+    setNeedsSetup(false);
+    setSetupEmail(email);
+  }, []);
+
   const value = useMemo<Ctx>(() => ({
-    user, ready, companies, company, fiscalYears, fiscalYear,
+    user, ready, needsSetup, setupEmail, completeSetup, companies, company, fiscalYears, fiscalYear,
     lang, dir: dirFor(lang), setLang, t: (s) => translate(lang, s),
     can: (p) => {
       if (!company || !company.permissions.includes(p)) return false;
@@ -101,7 +114,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     logout: async () => { await api("/auth/logout/", { method: "POST" }); setUser(null); setCompanies([]); },
     refreshYears: () => loadYears(companyId, canRead),
-  }), [user, ready, companies, company, fiscalYears, fiscalYear, lang, setLang, companyId, canRead, loadYears, licenseReadOnly]);
+  }), [user, ready, needsSetup, setupEmail, completeSetup, companies, company, fiscalYears, fiscalYear, lang, setLang, companyId, canRead, loadYears, licenseReadOnly]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

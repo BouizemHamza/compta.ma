@@ -17,10 +17,9 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 
-# TODO: replace with real production public key before first paid release
-# (generate via: python manage.py generate_licensing_keypair)
-# Currently set to RFC 8032 test vector #1 public key as a clearly marked placeholder.
-EMBEDDED_PUBLIC_KEY_B64 = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo="
+# Production Ed25519 public key (mirrors desktop/src-tauri/src/license.rs).
+# Rotate via: python manage.py generate_licensing_keypair
+EMBEDDED_PUBLIC_KEY_B64 = "gFk+RpKmw84HTgSTn1TnkaG7KTnIOBx1duRa4HdRqYU="
 
 # Renewal hard cutoff: active licenses expired longer than this require manual reactivation.
 RENEWAL_HARD_CUTOFF_DAYS = 90

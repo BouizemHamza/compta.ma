@@ -11,10 +11,9 @@ use std::time::Duration;
 
 pub const LICENSE_FILENAME: &str = "license.json";
 
-// TODO: replace with real production public key before first paid release
-// (generate via: python manage.py generate_licensing_keypair)
-// Currently set to RFC 8032 test vector #1 public key (mirrors licensing/crypto.py).
-pub const EMBEDDED_PUBLIC_KEY_B64: &str = "11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=";
+// Production Ed25519 public key (mirrors licensing/crypto.py).
+// Rotate via: python manage.py generate_licensing_keypair
+pub const EMBEDDED_PUBLIC_KEY_B64: &str = "gFk+RpKmw84HTgSTn1TnkaG7KTnIOBx1duRa4HdRqYU=";
 
 // TODO: replace with real production renewal endpoint before first paid release
 pub const DEFAULT_RENEWAL_URL: &str = "https://cloud.compta.ma/api/licensing/renew/";

@@ -13,7 +13,10 @@ export default function Layout() {
         {t("Aller au contenu principal")}
       </a>
       <aside className="sidebar" aria-label={t("Navigation principale")}>
-        <div className="brand">Compta MA</div>
+        <div className="brand">
+          <img src="/logo-mark-dark.svg" alt="" className="brand-mark" width={26} height={26} />
+          <span>Compta<span className="brand-tld">.ma</span></span>
+        </div>
         {NAV.map((s) => (
           <nav key={s.title} aria-label={t(s.title)}>
             <div className="nav-title">{t(s.title)}</div>

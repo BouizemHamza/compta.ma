@@ -77,7 +77,10 @@ export default function Login() {
   return (
     <div className="center">
       <form className="card login" onSubmit={submit}>
-        <h1>Compta MA</h1>
+        <h1 className="login-brand">
+          <img src="/logo-mark-light.svg" alt="" className="brand-mark" width={34} height={34} />
+          <span>Compta<span className="brand-tld-light">.ma</span></span>
+        </h1>
         <p className="muted">{t("Comptabilité · TVA · États financiers · Paie · INEO")}</p>
         {setupEmail && (
           <div className="ok" role="status">

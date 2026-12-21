@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="120" y1="60" x2="904" y2="964" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#101E35"/>
+      <stop offset="52%" stop-color="#16325C"/>
+      <stop offset="100%" stop-color="#1F4E8C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="72%" cy="78%" r="65%">
+      <stop offset="0%" stop-color="#2A65B0" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#101E35" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="44" y="44" width="936" height="936" rx="212" fill="url(#bg)"/>
+  <rect x="44" y="44" width="936" height="936" rx="212" fill="url(#glow)"/>
+  <g transform="translate(147.00, 147.00) scale(3.650)">
+    <path d="M 149.75 79.29 L 149.75 55.25 L 60.25 55.25 L 60.25 144.75 L 149.75 144.75 L 149.75 120.71 L 160.25 120.71 L 160.25 155.25 L 49.75 155.25 L 49.75 44.75 L 160.25 44.75 L 160.25 79.29 Z" fill="#FFFFFF"/>
+    <path d="M 147.58 79.29 L 105.00 36.71 L 41.71 100.00 L 105.00 163.29 L 147.58 120.71 L 160.25 120.71 L 160.25 122.89 L 105.00 178.14 L 26.86 100.00 L 105.00 21.86 L 160.25 77.11 L 160.25 79.29 Z" fill="#FFFFFF"/>
+    <path d="M 156.50 85.50 L 171.00 100.00 L 156.50 114.50 L 142.00 100.00 Z" fill="#E09B1E"/>
+  </g>
+</svg>

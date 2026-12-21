@@ -1,6 +1,6 @@
 [package]
 name = "compta-ma-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Compta.ma desktop shell (Tauri 2.x)"
 authors = ["Compta.ma"]
 edition = "2021"
